@@ -28,6 +28,8 @@ const client = config && createClient(config.url, config.key, {
 let authReady = !client;
 let tourIndex = 0;
 const deletionPage = location.pathname === '/account-deletion';
+const linkMeet = location.pathname.startsWith('/meet/') ? readMeetId(location.pathname) : null;
+if (linkMeet) history.replaceState(null, '', '/' + location.search + '#meet/' + linkMeet);
 const meetingId = () => !deletionPage && location.hash.startsWith('#meet/') ? readMeetId(location.hash) : null;
 if (!location.hash && new URLSearchParams(location.search).has('code') && !deletionPage) {
   try {
@@ -177,6 +179,7 @@ const placed = () => data.inventory.filter(entry => entry.placed).map(entry => e
 const now = () => clock ? serverTimeAt(clock) : 0;
 const localName = item => locale === 'en' ? item.name_en || item.name : item.name;
 const privacyHref = () => '/privacy?lang=' + locale;
+const supportButton = () => `<a class="secondary account-button" href="/support?lang=${locale}">${t('support')}</a>`;
 const termsHref = () => '/terms?lang=' + locale;
 const deletionHref = () => '/account-deletion?lang=' + locale;
 const accountDialogs = createAccountDialogs({
@@ -580,7 +583,7 @@ function updatePageMetadata(view) {
 
 function signInView() {
   if (!client) return `<section class="card account-card">${deletionPage ? backToProfile() : ''}
-    <h1>${t('app')}</h1><p>${t('missingConfig')}</p><div class="auth-links"><a class="secondary account-button account-data" href="${privacyHref()}">${t('readPrivacy')}</a>${termsButton()}</div></section>`;
+    <h1>${t('app')}</h1><p>${t('missingConfig')}</p><div class="auth-links"><a class="secondary account-button account-data" href="${privacyHref()}">${t('readPrivacy')}</a>${termsButton()}${supportButton()}</div></section>`;
   return `<section class="card account-card auth-card">
     <div class="auth-heading"><img class="auth-emblem" src="/app-mark.webp" width="45" height="45" alt=""><h1>${t(deletionPage ? 'deleteAccount' : 'signInTitle')}</h1></div>
     ${deletionPage ? '' : `<p>${t('siteIntro')}</p>
@@ -606,7 +609,7 @@ function signInView() {
       </form>`}
     ${emailFeedback ? `<p class="auth-feedback" role="alert">${t(emailFeedback)}</p>` : ''}
     <div class="auth-links"><a class="secondary account-button account-data" href="${privacyHref()}">${t('readPrivacy')}</a>
-    ${termsButton()}
+    ${termsButton()}${supportButton()}
     ${deletionPage ? backToProfile() : `<a class="secondary account-button account-danger" href="${deletionHref()}">${t('deletionPage')}</a>`}</div>
     ${deletionPage ? '' : metrics.control(t('webMeasurement'))}
     ${deletionPage ? '' : featureLinks()}
@@ -956,7 +959,7 @@ function profileView() {
     <div class="account-actions">
       <a class="secondary account-button account-data" href="${privacyHref()}">${t('myData')}</a>
       <button class="secondary account-button account-sign-out" data-action="sign-out">${t('signOut')}</button>
-      ${termsButton()}
+      ${termsButton()}${supportButton()}
       <button class="secondary account-button" data-action="open-tour">${t('tourOpen')}</button>
       ${metrics.control(t('webMeasurement'))}
       <a class="secondary account-button account-danger" href="${deletionHref()}">${t('deleteAccount')}</a>

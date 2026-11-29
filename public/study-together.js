@@ -1,11 +1,11 @@
 export function readMeetId(value) {
   if (typeof value !== 'string') return null;
-  const id = value.replace(/^#meet\//, '');
+  const id = value.replace(/^[#/]meet\//, '');
   return /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ? id.toLowerCase() : null;
 }
 
 export function meetLink(id, origin = 'https://virtualstudycrew.com') {
-  return origin + '/#meet/' + id;
+  return origin + '/meet/' + id;
 }
 
 export function meetTimestamp(day, time) {

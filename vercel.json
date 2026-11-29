@@ -29,9 +29,15 @@
     {"source": "/odak-zamanlayici", "destination": "/odak-zamanlayici.html"},
     {"source": "/oyunlar", "has": [{"type": "query", "key": "lang", "value": "en"}], "destination": "/oyunlar-en.html"},
     {"source": "/oyunlar", "destination": "/oyunlar.html"},
+    { "source": "/support", "has": [{ "type": "query", "key": "lang", "value": "en" }], "destination": "/support-en.html" },
+    { "source": "/support", "destination": "/support.html" },
+    { "source": "/meet/:id", "destination": "/index.html" },
+    { "source": "/.well-known/apple-app-site-association", "destination": "/apple-app-site-association.json" },
+    { "source": "/.well-known/assetlinks.json", "destination": "/assetlinks.json" },
     { "source": "/healthz", "destination": "/healthz.json" }
   ],
   "headers": [
+    { "source": "/meet/:id", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
     {
       "source": "/account-deletion",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]

@@ -29,7 +29,7 @@ import { dressedAvatar } from './cosmetics';
 import { resolveTheme, roomThemes, ThemePicker } from './themes';
 import { LeaderboardModal, StudyCardModal } from './study';
 import { presetAssets } from './asset-art';
-import { TermsButton } from './auth';
+import { SupportButton, TermsButton } from './auth';
 import { AccountSheet, type AccountPanel } from './account-sheets';
 import { LoadingScreen, PageLoading, TourSheet } from './arrival';
 import { gameImages, Games } from './games';
@@ -692,7 +692,7 @@ export function Library({ id, invitation }: { id: string; invitation?: string })
           <Options label="TR / EN" values={([['tr', 'Türkçe'], ['en', 'English']] as const)} value={locale} onChange={setLocale} />
           <View style={ui.row}><Text style={ui.heading}>{t.alerts}</Text><Switch accessibilityLabel={t.alerts} value={alerts}
             onValueChange={value => {
-              if (value) void allowReminders().then(setAlerts).catch(() => setAlerts(false));
+              if (value) void allowReminders(t).then(setAlerts).catch(() => setAlerts(false));
               else { setAlerts(false); void removeRemoteReminders().catch(error => setActionError(message(t, error))); }
             }} /></View>
           {alerts && hasExactReminderSettings && <Button muted onPress={() => void openExactReminderSettings()
@@ -707,6 +707,7 @@ export function Library({ id, invitation }: { id: string; invitation?: string })
           <Button tone="data" disabled={pending} onPress={() => setAccountPanel('data')}>{t.myData}</Button>
           <Button tone="signOut" disabled={pending} onPress={() => setAccountPanel('signOut')}>{t.signOut}</Button>
           <TermsButton locale={locale} t={t} />
+          <SupportButton locale={locale} t={t} />
           <Button muted onPress={() => setPreviewTour(true)}>{t.tourOpen}</Button>
           <Button tone="danger" disabled={pending} onPress={() => setAccountPanel('delete')}>{t.deleteAccount}</Button>
         </View>
@@ -733,7 +734,7 @@ export function Library({ id, invitation }: { id: string; invitation?: string })
       close={() => setTogetherOpen(false)}
       join={async meet => { if (!pending) await mutation.mutateAsync({ name:'joinStudyMeet',payload:{id:meet.id} }); }}
       changed={remind => {
-        if (remind && !alerts) void allowReminders().then(setAlerts).catch(() => {});
+        if (remind && !alerts) void allowReminders(t).then(setAlerts).catch(() => {});
         void queryClient.invalidateQueries({ queryKey: ['studyPlanner',id] });
         void queryClient.invalidateQueries({ queryKey: ['planner-reminders',id] });
         void queryClient.invalidateQueries({ queryKey: key });

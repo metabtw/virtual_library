@@ -6,6 +6,7 @@ import { bundleFirebaseGoogle, bundleSupabase, createWebServer, getWebConfig } f
 import googleWeb from '../google-web-config.json' with { type: 'json' };
 import { focusRemaining, markServerTime, serverTimeAt, verificationRemaining } from '../public/focus-clock.js';
 import { displayDeskStatuses, recordDeskStatus } from '../public/desk-status.js';
+import { meetLink, readMeetId } from '../public/study-together.js';
 import { invokeLibrary } from '../public/library-client.js';
 import { writingSize } from '../public/avatar-art.js';
 import { writingFrames } from '../public/sprites.js';
@@ -65,6 +66,26 @@ test('readiness, privacy and terms are public routes in both languages', async t
     assert.ok(page.includes('<h1>' + title + '</h1>'));
     assert.ok(page.includes('href="/privacy?lang=' + lang + '"'));
   }
+});
+
+test('serves HTTPS appointment links and verified platform associations', async t => {
+  const address = await fixture(t, {
+    env: { APP_LINK_IOS_TEAM_ID: 'TEAMABC123', APP_LINK_ANDROID_SHA256: '01'.repeat(32) },
+  });
+  const id = 'abc12345-0000-4000-8000-000000000000';
+  const meeting = await fetch(meetLink(id, address));
+  assert.equal(meeting.status, 200);
+  assert.equal(meeting.headers.get('x-robots-tag'), 'noindex');
+  assert.equal(readMeetId('/meet/' + id), id);
+  assert.equal(readMeetId('#meet/' + id), id);
+  assert.equal((await fetch(address + '/meet/wrong')).status, 404);
+  const apple = await fetch(address + '/.well-known/apple-app-site-association', { redirect: 'manual' });
+  assert.equal(apple.status, 200);
+  assert.match(apple.headers.get('content-type'), /^application\/json/);
+  assert.equal((await apple.json()).applinks.details[0].appID, 'TEAMABC123.com.metabtw.sanalkutuphane');
+  const android = await fetch(address + '/.well-known/assetlinks.json', { redirect: 'manual' });
+  assert.equal(android.status, 200);
+  assert.equal((await android.json())[0].target.package_name, 'com.metabtw.sanalkutuphane');
 });
 
 test('serves the shared ambience tracks and supports media byte ranges', async t => {

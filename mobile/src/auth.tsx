@@ -20,6 +20,10 @@ export function TermsButton({ locale, t }: { locale: Locale; t: Translation }) {
   return <Button tone="terms" onPress={() => void Linking.openURL(terms).catch(() => {})}>{t.terms}</Button>;
 }
 
+export function SupportButton({ locale, t }: { locale: Locale; t: Translation }) {
+  return <Button muted onPress={() => void Linking.openURL(`https://virtualstudycrew.com/support?lang=${locale}`).catch(() => {})}>{t.support}</Button>;
+}
+
 export function PolicyLinks({ locale, t }: { locale: Locale; t: Translation }) {
   let privacy: URL;
   try { privacy = new URL(privacyUrl || 'https://virtualstudycrew.com/privacy'); }
@@ -29,6 +33,7 @@ export function PolicyLinks({ locale, t }: { locale: Locale; t: Translation }) {
   return <>
     <Button muted onPress={() => void Linking.openURL(privacy.toString()).catch(() => {})}>{t.readPrivacy}</Button>
     <TermsButton locale={locale} t={t} />
+    <SupportButton locale={locale} t={t} />
   </>;
 }
 

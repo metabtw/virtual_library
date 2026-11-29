@@ -8,6 +8,9 @@ import { build } from 'esbuild';
 import googleWeb from './google-web-config.json' with { type: 'json' };
 import { privacyPage } from './privacy-page.js';
 import { termsPage } from './terms-page.js';
+import { supportPage } from './support-page.js';
+import { associationFiles } from './app-links.js';
+import { readMeetId } from './public/study-together.js';
 import { addSiteVerification, analyticsMeasurementId, featurePage } from './feature-pages.js';
 import { sitePages } from './public/site-pages.js';
 import { tourSteps } from './public/onboarding.js';
@@ -145,25 +148,33 @@ export const bundleFirebaseGoogle = () => bundleBrowserClient(`
 `);
 
 export function createWebServer({ config = getWebConfig(), bundle = new Uint8Array(), firebaseBundle, env = process.env } = {}) {
+  const associations = associationFiles(env);
   return createServer(async (request, response) => {
     const { pathname, searchParams } = new URL(request.url, 'http://localhost');
+    const meeting = pathname.startsWith('/meet/') && readMeetId(pathname);
     const write = (type, content, status = 200, extraHeaders) => response.writeHead(status, {
       'Content-Type': type,
       'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
-      ...(pathname === '/account-deletion' ? { 'X-Robots-Tag': 'noindex' } : {}),
+      ...(pathname === '/account-deletion' || meeting ? { 'X-Robots-Tag': 'noindex' } : {}),
       ...extraHeaders,
     }).end(request.method === 'HEAD' ? undefined : content);
     if (request.method === 'GET' || request.method === 'HEAD') {
       if (pathname === '/healthz') return write('application/json; charset=utf-8', JSON.stringify({ ok: Boolean(config) }), config ? 200 : 503);
       if (Object.hasOwn(sitePages, pathname)) return write(html, featurePage(pathname, searchParams.get('lang'), config?.analyticsId));
       if (pathname === '/terms') return write(html, termsPage(searchParams.get('lang')));
+      if (pathname === '/support') return write(html, supportPage(searchParams.get('lang'), env));
+      if (pathname === '/.well-known/apple-app-site-association' || pathname === '/.well-known/assetlinks.json') {
+        const key = pathname.endsWith('assetlinks.json') ? 'assetlinks.json' : 'apple-app-site-association.json';
+        const linkedApps = associations.get(key);
+        if (linkedApps) return write('application/json; charset=utf-8', JSON.stringify(linkedApps));
+      }
       if (pathname === '/privacy') return write(html, privacyPage(searchParams.get('lang'), env));
       if (pathname === '/config.js') return write(script, `export const config = ${JSON.stringify(config)};`);
       if (pathname === '/supabase-web.js') return write(script, bundle);
       if (pathname === '/firebase-google-sdk.js' && config?.firebaseGoogle && firebaseBundle) return write(script, firebaseBundle);
-      const file = webFiles.get(pathname);
+      const file = webFiles.get(meeting ? '/' : pathname);
       if (file) {
         try {
           const [path, type] = file;

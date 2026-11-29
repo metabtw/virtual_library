@@ -3,6 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { privacyPage } from '../privacy-page.js';
 import { termsPage } from '../terms-page.js';
+import { supportPage } from '../support-page.js';
+import { associationFiles } from '../app-links.js';
 import { addSiteVerification, featurePage } from '../feature-pages.js';
 import { sitePages } from '../public/site-pages.js';
 import { bundleFirebaseGoogle, bundleSupabase, getWebConfig, loadWebEnvironment, webFiles } from '../server.js';
@@ -35,11 +37,14 @@ export async function buildWeb(output, env = process.env) {
     ['privacy-en.html', privacyPage('en', env)],
     ['terms.html', termsPage('tr')],
     ['terms-en.html', termsPage('en')],
+    ['support.html', supportPage('tr', env)],
+    ['support-en.html', supportPage('en', env)],
   ]);
   for (const path of Object.keys(sitePages)) {
     pages.set(path.slice(1) + '.html', featurePage(path, 'tr', config.analyticsId));
     pages.set(path.slice(1) + '-en.html', featurePage(path, 'en', config.analyticsId));
   }
+  for (const [filename, config] of associationFiles(env)) pages.set(filename, JSON.stringify(config));
   if (firebase) pages.set('firebase-google-sdk.js', firebase);
   await Promise.all([...pages].map(([name, content]) => writeFile(resolve(output, name), content)));
 }

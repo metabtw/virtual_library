@@ -9,7 +9,6 @@ export function mountTogether(host, { id, signedIn, t, locale, escape, invoke, j
   const target = () => id ? (signedIn ? invoke('studyTogether', { op: 'meet', id }) : invoke('studyMeetPreview', { id }))
     : invoke('studyTogether');
   const format = meet => meetDate(meet.startsAt, locale) + ' · ' + meet.minutes + ' ' + t('minuteUnit');
-  const mobile = /Android|iPhone|iPad/.test(navigator.userAgent);
   const roomName = meet => locale === 'tr' ? meet.room : meet.roomEn;
   const button = (op, label, key, kind = 'secondary') =>
     `<button type="button" class="${kind}" data-together="${op}" data-key="${escape(key)}">${t(label)}</button>`;
@@ -20,8 +19,7 @@ export function mountTogether(host, { id, signedIn, t, locale, escape, invoke, j
       <h3>${escape(meet.topic)}</h3>
       <p>${escape(format(meet))} · ${escape(roomName(meet))}</p>
       <small>${t('meetBy')} · ${escape(meet.host)}</small>
-      ${!signedIn ? `<p>${t('meetSignIn')}</p>
-        ${mobile ? `<a class="secondary" href="sanalkutuphane://?meet=${escape(meet.id)}">${t('meetOpenApp')}</a>` : ''}` : `<div class="together-actions">
+      ${!signedIn ? `<p>${t('meetSignIn')}</p>` : `<div class="together-actions">
         ${phase !== 'ended' && !meet.joined ? button('rsvp','meetRSVP',meet.id,'primary') : ''}
         ${phase === 'open' && meet.joined ? button('join','meetJoin',meet.id,'primary') : ''}
         ${phase === 'upcoming' && meet.joined ? button(meet.remind ? 'unremind' : 'remind', meet.remind ? 'meetRemindOff' : 'meetRemind', meet.id) : ''}

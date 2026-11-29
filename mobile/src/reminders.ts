@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import { type ServerClock } from '../../public/focus-clock';
 import { changeMonth, plannerToday, type StudyPlan } from '../../public/study-planner';
 import { studyPlanner, updateDevice } from './api';
@@ -23,13 +23,21 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function allowReminders() {
+export async function allowReminders(t: Translation) {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(channelId, {
       name: 'Focus', importance: Notifications.AndroidImportance.HIGH,
     });
   }
-  return (await Notifications.requestPermissionsAsync()).granted;
+  const permission = await Notifications.getPermissionsAsync();
+  if (permission.granted) return true;
+  const result = permission.canAskAgain ? await Notifications.requestPermissionsAsync() : permission;
+  if (result.granted) return true;
+  Alert.alert(t.alerts, t.reminderPermission, [
+    { text: t.cancel, style: 'cancel' },
+    { text: t.reminderSettings, onPress: () => void Linking.openSettings().catch(() => {}) },
+  ]);
+  return false;
 }
 
 export const hasExactReminderSettings = Platform.OS === 'android' && Number(Platform.Version) >= 31

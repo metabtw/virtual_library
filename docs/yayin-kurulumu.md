@@ -40,3 +40,5 @@ npx eas-cli build --profile production --platform all
 Paketleri TestFlight ve Google Play dahili testinde iki ayrı cihazla aç. E-posta ve etkin sosyal sağlayıcılarla giriş yap. İki hesabın oda durumunu, davet kodunu ve ortak verilerini kontrol et. Android 12 ve üzerinde Profil'den **Hatırlatmaları tam zamanında göster** seçeneğiyle sistem iznini aç. Android ve iOS'ta ekran kilitliyken doğrulama hatırlatmasının geldiğini ve tamamlanan çalışmanın ödül bildiriminin ulaştığını doğrula. [Web ve mobil kabul testleri](../README.md#iki-istemciyle-kabul-testi)
 
 Mağaza gizlilik sorularını kullanılan hizmetlere göre doldur. İnceleme ekibinin uygulamaya girebileceği bir deneme hesabı ve doğrulama adımlarını hazırla. Gönderimi yayıncı hesabından başlat. [App Store inceleme rehberi](https://developer.apple.com/app-store/review/guidelines/) · [Google Play hesap silme şartları](https://support.google.com/googleplay/android-developer/answer/13327111)
+
+[Mağaza bilgileri, App Links ve gizlilik kontrolü](magaza-yayin-kontrolu.md)

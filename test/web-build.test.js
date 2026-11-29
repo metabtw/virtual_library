@@ -16,6 +16,9 @@ test('builds the static Vercel site and keeps browser configuration public', asy
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_build_test',
     SUPABASE_ACCESS_TOKEN: 'private-admin-value',
     PRIVACY_DETAILS_EN: 'Retention < 30 days',
+    SUPPORT_CONTACT_EMAIL: 'help@example.test',
+    APP_LINK_IOS_TEAM_ID: 'TEAMABC123',
+    APP_LINK_ANDROID_SHA256: 'ab'.repeat(32),
     GA_MEASUREMENT_ID: 'G-INTEGRATION01',
     GOOGLE_SITE_VERIFICATION: 'test_google-123',
     BING_SITE_VERIFICATION: 'TESTBING1234',
@@ -71,6 +74,11 @@ test('builds the static Vercel site and keeps browser configuration public', asy
   assert.match(await read('privacy-en.html'), /Retention &lt; 30 days/);
   assert.match(await read('terms.html'), /Kullanım koşulları/u);
   assert.match(await read('terms-en.html'), /Terms of service/);
+  assert.match(await read('support-en.html'), /href="mailto:help@example[.]test"/);
+  const appleLinks = JSON.parse(await read('apple-app-site-association.json'));
+  assert.deepEqual(appleLinks.applinks.details, [{ appID: 'TEAMABC123.com.metabtw.sanalkutuphane', paths: ['/meet/*'] }]);
+  const androidLinks = JSON.parse(await read('assetlinks.json'));
+  assert.deepEqual(androidLinks[0].target.sha256_cert_fingerprints, [Array(32).fill('AB').join(':')]);
   assert.deepEqual(JSON.parse(await read('healthz.json')), { ok: true });
   for (const { destination } of vercel.rewrites) {
     if (destination.startsWith('https://')) continue;
@@ -85,10 +93,12 @@ test('builds the static Vercel site and keeps browser configuration public', asy
     undefined);
 
   await buildWeb(output, {
-    ...env, WEB_AUTH_GOOGLE: 'false', GOOGLE_SITE_VERIFICATION: '<script>', GA_MEASUREMENT_ID: 'not-an-id',
+    ...env, APP_LINK_IOS_TEAM_ID: 'invalid', APP_LINK_ANDROID_SHA256: '', WEB_AUTH_GOOGLE: 'false', GOOGLE_SITE_VERIFICATION: '<script>', GA_MEASUREMENT_ID: 'not-an-id',
   });
   assert.doesNotMatch(await read('index.html'), /name="google-site-verification"/);
   assert.doesNotMatch(await read('config.js'), /analyticsId/);
+  await assert.rejects(stat(file('apple-app-site-association.json')), { code: 'ENOENT' });
+  await assert.rejects(stat(file('assetlinks.json')), { code: 'ENOENT' });
   await assert.rejects(stat(file('firebase-google-sdk.js')), { code: 'ENOENT' });
   await assert.rejects(buildWeb(output, { ...env, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_private' }),
     /EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
