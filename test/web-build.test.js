@@ -47,6 +47,7 @@ test('builds the static Vercel site and keeps browser configuration public', asy
   assert.match(index, /name="google-site-verification" content="test_google-123"/);
   assert.match(index, /name="msvalidate.01" content="TESTBING1234"/);
   assert.doesNotMatch(index, /googletagmanager[.]com/);
+  assert.match(await read('measurement-frame.html'), /name="robots" content="noindex"/);
   const sitemap = await read('sitemap.xml');
   const urls = ['odalar', 'odak-zamanlayici', 'oyunlar'];
   const titles = new Set();
@@ -91,6 +92,12 @@ test('builds the static Vercel site and keeps browser configuration public', asy
   }).firebaseGoogle.authDomain, googleWeb.firebase.authDomain);
   assert.equal(getWebConfig({ ...env, WEB_FIREBASE_AUTH_REDIRECT_URI: 'https://virtualstudycrew.com/__/auth/handler' }).firebaseGoogleDomain,
     undefined);
+  const production = getWebConfig({ ...env, GA_MEASUREMENT_ID: '', VERCEL_ENV: 'production' });
+  assert.equal(production.analyticsId, 'G-VGC2M80454');
+  assert.equal(production.tagManagerId, 'GTM-PNK54WXW');
+  const preview = getWebConfig({ ...env, GA_MEASUREMENT_ID: '', VERCEL_ENV: 'preview' });
+  assert.equal(preview.analyticsId, undefined);
+  assert.equal(preview.tagManagerId, undefined);
 
   await buildWeb(output, {
     ...env, APP_LINK_IOS_TEAM_ID: 'invalid', APP_LINK_ANDROID_SHA256: '', WEB_AUTH_GOOGLE: 'false', GOOGLE_SITE_VERIFICATION: '<script>', GA_MEASUREMENT_ID: 'not-an-id',

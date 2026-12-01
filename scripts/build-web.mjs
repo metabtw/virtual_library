@@ -44,8 +44,8 @@ export async function buildWeb(output, env = process.env) {
     ['support-en.html', supportPage('en', env)],
   ]);
   for (const path of Object.keys(sitePages)) {
-    pages.set(path.slice(1) + '.html', featurePage(path, 'tr', config.analyticsId));
-    pages.set(path.slice(1) + '-en.html', featurePage(path, 'en', config.analyticsId));
+    pages.set(path.slice(1) + '.html', featurePage(path, 'tr', config.analyticsId, config.tagManagerId));
+    pages.set(path.slice(1) + '-en.html', featurePage(path, 'en', config.analyticsId, config.tagManagerId));
   }
   for (const [filename, config] of associationFiles(env)) pages.set(filename, JSON.stringify(config));
   if (firebase) pages.set('firebase-google-sdk.js', firebase);

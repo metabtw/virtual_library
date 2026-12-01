@@ -130,7 +130,7 @@ const seenReactions = new Set();
 const roomConnection = createRoomConnection();
 let locale = initialLanguage();
 const t = key => webText(locale, key);
-const metrics = createWebAnalytics(config?.analyticsId);
+const metrics = createWebAnalytics(config?.analyticsId, config?.tagManagerId);
 const description = document.querySelector('meta[name="description"]');
 const roomPreferences = createRoomPreferences({ translate: t });
 

@@ -2,7 +2,7 @@ import { informationPage } from './privacy-page.js';
 import { words } from './public/strings.js';
 import { siteHref, sitePages } from './public/site-pages.js';
 
-export function featurePage(path, requestedLanguage, analyticsId) {
+export function featurePage(path, requestedLanguage, analyticsId, tagManagerId) {
   const locale = requestedLanguage === 'en' ? 'en' : 'tr';
   const page = sitePages[path];
   const text = page[locale];
@@ -18,14 +18,22 @@ export function featurePage(path, requestedLanguage, analyticsId) {
     </nav>
     ${analyticsId ? `<div data-site-measurement></div><script type="module">
       import { createWebAnalytics } from '/web-analytics.js';
-      const metrics = createWebAnalytics(${JSON.stringify(analyticsId)});
+      const metrics = createWebAnalytics(${JSON.stringify(analyticsId)}, ${JSON.stringify(tagManagerId ?? null)});
       document.querySelector('[data-site-measurement]').innerHTML = metrics.control(${JSON.stringify(words[locale].webMeasurement)});
       metrics.page(${JSON.stringify(siteHref(path, locale))}, document.title);
     </script>` : ''}`, true);
 }
 
+const productionContainer = 'GTM-PNK54WXW';
+const productionMeasurement = 'G-VGC2M80454';
+
+export function analyticsTagManagerId(env) {
+  const id = env.GTM_CONTAINER_ID?.trim() || (env.VERCEL_ENV === 'production' ? productionContainer : '');
+  return /^GTM-[A-Z0-9]{4,16}$/.test(id) ? id : undefined;
+}
+
 export function analyticsMeasurementId(env) {
-  const id = env.GA_MEASUREMENT_ID?.trim();
+  const id = env.GA_MEASUREMENT_ID?.trim() || (analyticsTagManagerId(env) === productionContainer ? productionMeasurement : '');
   return /^G-[A-Z0-9]{4,16}$/.test(id ?? '') ? id : undefined;
 }
 

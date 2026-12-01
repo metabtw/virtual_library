@@ -12,7 +12,7 @@ import { supportPage } from './support-page.js';
 import { myDataPage } from './my-data-page.js';
 import { associationFiles } from './app-links.js';
 import { readMeetId } from './public/study-together.js';
-import { addSiteVerification, analyticsMeasurementId, featurePage } from './feature-pages.js';
+import { addSiteVerification, analyticsMeasurementId, analyticsTagManagerId, featurePage } from './feature-pages.js';
 import { sitePages } from './public/site-pages.js';
 import { tourSteps } from './public/onboarding.js';
 import { themedBackdrops } from './public/room-art.js';
@@ -45,6 +45,8 @@ export const webFiles = new Map([
   ...tourSteps.map(step => ['/tour/' + step.image + '.webp', ['public/tour/' + step.image + '.webp', image]]),
   ['/room-art.js', ['public/room-art.js', script]],
   ['/site-pages.js', ['public/site-pages.js', script]],
+  ['/measurement-frame.html', ['public/measurement-frame.html', html]],
+  ['/measurement-frame.js', ['public/measurement-frame.js', script]],
   ['/web-analytics.js', ['public/web-analytics.js', script]],
   ['/study-planner.js', ['public/study-planner.js', script]],
   ['/study-together.js', ['public/study-together.js', script]],
@@ -127,8 +129,10 @@ export function getWebConfig(env = process.env) {
   const paired = url.origin === googleWeb.supabaseOrigin;
   const google = env.WEB_AUTH_GOOGLE !== 'false' && (paired || env.WEB_AUTH_GOOGLE === 'true' || env.EXPO_PUBLIC_AUTH_GOOGLE === 'true');
   const analyticsId = analyticsMeasurementId(env);
+  const tagManagerId = analyticsId && analyticsTagManagerId(env);
   return { url: url.origin, key, google,
     ...(analyticsId ? { analyticsId } : {}),
+    ...(tagManagerId ? { tagManagerId } : {}),
     ...(google && paired ? { firebaseGoogle: googleWeb.firebase } : {}),
     apple: env.EXPO_PUBLIC_AUTH_APPLE === 'true' };
 }
@@ -163,7 +167,7 @@ export function createWebServer({ config = getWebConfig(), bundle = new Uint8Arr
     }).end(request.method === 'HEAD' ? undefined : content);
     if (request.method === 'GET' || request.method === 'HEAD') {
       if (pathname === '/healthz') return write('application/json; charset=utf-8', JSON.stringify({ ok: Boolean(config) }), config ? 200 : 503);
-      if (Object.hasOwn(sitePages, pathname)) return write(html, featurePage(pathname, searchParams.get('lang'), config?.analyticsId));
+      if (Object.hasOwn(sitePages, pathname)) return write(html, featurePage(pathname, searchParams.get('lang'), config?.analyticsId, config?.tagManagerId));
       if (pathname === '/terms') return write(html, termsPage(searchParams.get('lang')));
       if (pathname === '/my-data') return write(html, myDataPage(searchParams.get('lang')));
       if (pathname === '/support') return write(html, supportPage(searchParams.get('lang'), env));
