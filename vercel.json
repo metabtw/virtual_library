@@ -10,7 +10,8 @@
       "source": "/__/auth/:path*",
       "destination": "https://gen-lang-client-0743834205.firebaseapp.com/__/auth/:path*"
     },
-    { "source": "/account-deletion", "destination": "/index.html" },
+    { "source": "/", "has": [{ "type": "query", "key": "code" }], "destination": "/app-private.html" },
+    { "source": "/account-deletion", "destination": "/app-private.html" },
     {
       "source": "/privacy",
       "has": [{ "type": "query", "key": "lang", "value": "en" }],
@@ -33,13 +34,14 @@
     { "source": "/my-data", "destination": "/my-data.html" },
     { "source": "/support", "has": [{ "type": "query", "key": "lang", "value": "en" }], "destination": "/support-en.html" },
     { "source": "/support", "destination": "/support.html" },
-    { "source": "/meet/:id", "destination": "/index.html" },
+    { "source": "/meet/:id", "destination": "/app-private.html" },
     { "source": "/.well-known/apple-app-site-association", "destination": "/apple-app-site-association.json" },
     { "source": "/.well-known/assetlinks.json", "destination": "/assetlinks.json" },
     { "source": "/healthz", "destination": "/healthz.json" }
   ],
   "headers": [
     { "source": "/meet/:id", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/app-private.html", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
     {
       "source": "/account-deletion",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]

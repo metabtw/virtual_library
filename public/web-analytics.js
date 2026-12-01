@@ -1,84 +1,53 @@
 import { measureWithGoogle, startGoogleMeasurement } from './google-measurement.js';
 
 const storageKey = 'vsc-web-measurement';
-const framePath = '/measurement-frame.html';
 
-export function createWebAnalytics(id, container, { publicPage = false } = {}) {
-  if (!id) return { control: () => '', page: () => {}, setAllowed: () => {} };
+export function createWebAnalytics(id, container) {
+  const hasContainer = Boolean(document.querySelector('script[data-site-google-tag]'));
+  if (!id || (container && !hasContainer)) return { control: () => '', page: () => {}, setAllowed: () => {} };
   let allowed = false;
   try { allowed = localStorage.getItem(storageKey) === 'yes'; } catch {}
   let currentPage;
   let previousPage;
   let initialized = false;
-  let frame;
-  let frameReady = false;
-  let queued = [];
-  const verifiedContainer = /^GTM-[A-Z0-9]{4,16}$/.test(container ?? '');
   const disabled = 'ga-disable-' + id;
 
   function send() {
     if (!allowed || !currentPage || previousPage?.url === currentPage.url) return;
     const entry = { page_title: currentPage.title, page_location: currentPage.url, page_referrer: '' };
-    if (verifiedContainer && !publicPage) {
-      sendToContainer(entry);
-      previousPage = currentPage;
-      return;
-    }
+    const resume = window[disabled];
+    window[disabled] = false;
     if (!initialized) {
       initialized = true;
-      startGoogleMeasurement(id, verifiedContainer ? container : undefined, entry);
+      startGoogleMeasurement(id, entry, hasContainer);
+    } else if (resume) {
+      window.gtag('set', entry);
+      window.gtag('consent', 'update', { analytics_storage: 'granted' });
     }
     measureWithGoogle(id, entry);
     previousPage = currentPage;
   }
 
-  function sendToContainer(page) {
-    if (frameReady) {
-      frame.contentWindow.postMessage({ type: 'vsc:measurement:page', page }, location.origin);
-      return;
-    }
-    queued.push(page);
-    if (frame) return;
-
-    // Keep automatic form and link listeners scoped to a document with no app content.
-    const viewer = document.createElement('iframe');
-    frame = viewer;
-    viewer.title = 'Site measurement';
-    viewer.setAttribute('aria-hidden', 'true');
-    viewer.tabIndex = -1;
-    viewer.style.cssText = 'position:fixed;left:-10px;top:0;width:1px;height:1px;border:0';
-    viewer.referrerPolicy = 'no-referrer';
-    viewer.src = framePath;
-    viewer.addEventListener('load', () => {
-      if (frame !== viewer || !allowed) return;
-      const [first, ...remaining] = queued;
-      frameReady = true;
-      queued = [];
-      viewer.contentWindow.postMessage({
-        type: 'vsc:measurement:start', id, container, page: first,
-      }, location.origin);
-      for (const page of remaining) sendToContainer(page);
-    }, { once: true });
-    document.body.append(viewer);
+  function pauseGoogle() {
+    if (window[disabled]) return;
+    window[disabled] = true;
+    previousPage = undefined;
+    if (initialized) window.gtag('consent', 'update', { analytics_storage: 'denied' });
   }
 
   function refreshControls() {
     for (const button of document.querySelectorAll('[data-analytics-toggle]')) button.setAttribute('aria-checked', String(allowed));
   }
 
-  window[disabled] = !allowed;
-  function setAllowed(value) {
+  window[disabled] = true;
+  function setAllowed(value, persist = true) {
     if (allowed === value) return;
     allowed = value;
-    try { localStorage.setItem(storageKey, allowed ? 'yes' : 'no'); } catch {}
-    window[disabled] = !allowed;
-    previousPage = undefined;
-    if (initialized) window.gtag('consent', 'update', { analytics_storage: allowed ? 'granted' : 'denied' });
+    if (persist) {
+      try { localStorage.setItem(storageKey, allowed ? 'yes' : 'no'); } catch {}
+    }
     if (!allowed) {
-      frame?.remove();
-      frame = undefined;
-      frameReady = false;
-      queued = [];
+      pauseGoogle();
       const canonical = 'virtualstudycrew.com';
       const domain = location.hostname === canonical || location.hostname.endsWith('.' + canonical) ? '; Domain=' + canonical : '';
       for (const cookie of document.cookie.split(';')) {
@@ -95,6 +64,9 @@ export function createWebAnalytics(id, container, { publicPage = false } = {}) {
   document.addEventListener('click', event => {
     if (event.target.closest?.('[data-analytics-toggle]')) setAllowed(!allowed);
   });
+  window.addEventListener('storage', event => {
+    if (event.key === storageKey || event.key === null) setAllowed(event.newValue === 'yes', false);
+  });
   return {
     setAllowed,
     control(label) {
@@ -102,7 +74,8 @@ export function createWebAnalytics(id, container, { publicPage = false } = {}) {
     },
     page(path, title) {
       currentPage = path ? { url: location.origin + path, title } : undefined;
-      send();
+      if (currentPage) send();
+      else pauseGoogle();
     },
   };
 }

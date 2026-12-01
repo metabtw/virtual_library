@@ -47,9 +47,6 @@ test('builds the static Vercel site and keeps browser configuration public', asy
   assert.match(index, /name="google-site-verification" content="test_google-123"/);
   assert.match(index, /name="msvalidate.01" content="TESTBING1234"/);
   assert.doesNotMatch(index, /googletagmanager[.]com/);
-  const measurementFrame = await read('measurement-frame.html');
-  assert.match(measurementFrame, /name="robots" content="noindex"/);
-  assert.match(measurementFrame, /type="module" src="\/measurement-frame\.js"/);
   assert.match(await read('google-measurement.js'), /export function startGoogleMeasurement/);
   const sitemap = await read('sitemap.xml');
   const urls = ['odalar', 'odak-zamanlayici', 'oyunlar'];
@@ -61,7 +58,6 @@ test('builds the static Vercel site and keeps browser configuration public', asy
     const feature = await read(path + '.html');
     assert.ok(feature.includes('rel="canonical" href="' + canonical + '"'));
     assert.match(feature, /metrics[.]page/);
-    assert.match(feature, /publicPage: true/);
     titles.add(feature.match(/<title>([^<]+)<\/title>/)[1]);
     descriptions.add(feature.match(/name="description" content="([^"]+)"/)[1]);
     const english = await read(path + '-en.html');
@@ -106,6 +102,22 @@ test('builds the static Vercel site and keeps browser configuration public', asy
   const preview = getWebConfig({ ...env, GA_MEASUREMENT_ID: '', VERCEL_ENV: 'preview' });
   assert.equal(preview.analyticsId, undefined);
   assert.equal(preview.tagManagerId, undefined);
+
+  await buildWeb(output, { ...env, GA_MEASUREMENT_ID: '', VERCEL_ENV: 'production' });
+  for (const name of ['index', ...urls, 'privacy', 'terms', 'my-data', 'support']) {
+    const page = await read(name + '.html');
+    const head = page.slice(page.indexOf('<head>'), page.indexOf('</head>'));
+    const tags = [...head.matchAll(/src="https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=GTM-PNK54WXW"/g)];
+    assert.equal(tags.length, 1, name);
+    assert.ok(head.indexOf("analytics_storage: 'denied'") < tags[0].index &&
+      head.includes("window['ga-disable-G-VGC2M80454'] = true"), name);
+  }
+  const privatePage = await read('app-private.html');
+  assert.doesNotMatch(privatePage, /googletagmanager[.]com/);
+  for (const route of ['/', '/meet/:id', '/account-deletion']) {
+    assert.equal(vercel.rewrites.find(rule => rule.source === route)?.destination, '/app-private.html');
+  }
+  assert.equal(vercel.rewrites.find(rule => rule.source === '/')?.has?.[0]?.key, 'code');
 
   await buildWeb(output, {
     ...env, APP_LINK_IOS_TEAM_ID: 'invalid', APP_LINK_ANDROID_SHA256: '', WEB_AUTH_GOOGLE: 'false', GOOGLE_SITE_VERIFICATION: '<script>', GA_MEASUREMENT_ID: 'not-an-id',

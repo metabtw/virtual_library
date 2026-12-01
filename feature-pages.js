@@ -1,13 +1,14 @@
 import { informationPage } from './privacy-page.js';
 import { words } from './public/strings.js';
 import { siteHref, sitePages } from './public/site-pages.js';
+import { addGoogleTag } from './google-tag.js';
 
 export function featurePage(path, requestedLanguage, analyticsId, tagManagerId) {
   const locale = requestedLanguage === 'en' ? 'en' : 'tr';
   const page = sitePages[path];
   const text = page[locale];
   const enter = locale === 'tr' ? 'Uygulamayı aç' : 'Open the app';
-  return informationPage(locale, path, text.title, text.description, `
+  const html = informationPage(locale, path, text.title, text.description, `
     <p>${text.description}</p>
     <img class="feature-cover" src="${page.image}" alt="" width="920" height="460" fetchpriority="high">
     ${text.sections.map(([title, body]) => `<section class="notice-section"><h2>${title}</h2><p>${body}</p></section>`).join('')}
@@ -18,10 +19,11 @@ export function featurePage(path, requestedLanguage, analyticsId, tagManagerId) 
     </nav>
     ${analyticsId ? `<div data-site-measurement></div><script type="module">
       import { createWebAnalytics } from '/web-analytics.js';
-      const metrics = createWebAnalytics(${JSON.stringify(analyticsId)}, ${JSON.stringify(tagManagerId ?? null)}, { publicPage: true });
+      const metrics = createWebAnalytics(${JSON.stringify(analyticsId)}, ${JSON.stringify(tagManagerId ?? null)});
       document.querySelector('[data-site-measurement]').innerHTML = metrics.control(${JSON.stringify(words[locale].webMeasurement)});
       metrics.page(${JSON.stringify(siteHref(path, locale))}, document.title);
     </script>` : ''}`, true);
+  return addGoogleTag(html, { analyticsId, tagManagerId });
 }
 
 const productionContainer = 'GTM-PNK54WXW';

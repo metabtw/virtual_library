@@ -597,7 +597,7 @@ function updatePageMetadata(view) {
   const meta = pageMetadata(view, locale);
   if (document.title !== meta.title) document.title = meta.title;
   if (description.content !== meta.description) description.content = meta.description;
-  metrics.page(view === 'deletion' ? undefined : view === 'home' ? '/' : '/#' + view, meta.title);
+  metrics.page(view === 'deletion' || view === 'meet' || meetingId() ? undefined : view === 'home' ? '/' : '/#' + view, meta.title);
 }
 
 function registrationApprovals() {

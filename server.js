@@ -13,7 +13,8 @@ import { myDataPage } from './my-data-page.js';
 import { associationFiles } from './app-links.js';
 import { readMeetId } from './public/study-together.js';
 import { addSiteVerification, analyticsMeasurementId, analyticsTagManagerId, featurePage } from './feature-pages.js';
-import { sitePages } from './public/site-pages.js';
+import { addGoogleTag } from './google-tag.js';
+import { siteHref, sitePages } from './public/site-pages.js';
 import { tourSteps } from './public/onboarding.js';
 import { themedBackdrops } from './public/room-art.js';
 
@@ -45,8 +46,6 @@ export const webFiles = new Map([
   ...tourSteps.map(step => ['/tour/' + step.image + '.webp', ['public/tour/' + step.image + '.webp', image]]),
   ['/room-art.js', ['public/room-art.js', script]],
   ['/site-pages.js', ['public/site-pages.js', script]],
-  ['/measurement-frame.html', ['public/measurement-frame.html', html]],
-  ['/measurement-frame.js', ['public/measurement-frame.js', script]],
   ['/google-measurement.js', ['public/google-measurement.js', script]],
   ['/web-analytics.js', ['public/web-analytics.js', script]],
   ['/study-planner.js', ['public/study-planner.js', script]],
@@ -155,6 +154,7 @@ export const bundleFirebaseGoogle = () => bundleBrowserClient(`
 
 export function createWebServer({ config = getWebConfig(), bundle = new Uint8Array(), firebaseBundle, env = process.env } = {}) {
   const associations = associationFiles(env);
+  const informationPages = { '/privacy': privacyPage, '/terms': termsPage, '/my-data': myDataPage, '/support': supportPage };
   return createServer(async (request, response) => {
     const { pathname, searchParams } = new URL(request.url, 'http://localhost');
     const meeting = pathname.startsWith('/meet/') && readMeetId(pathname);
@@ -169,15 +169,15 @@ export function createWebServer({ config = getWebConfig(), bundle = new Uint8Arr
     if (request.method === 'GET' || request.method === 'HEAD') {
       if (pathname === '/healthz') return write('application/json; charset=utf-8', JSON.stringify({ ok: Boolean(config) }), config ? 200 : 503);
       if (Object.hasOwn(sitePages, pathname)) return write(html, featurePage(pathname, searchParams.get('lang'), config?.analyticsId, config?.tagManagerId));
-      if (pathname === '/terms') return write(html, termsPage(searchParams.get('lang')));
-      if (pathname === '/my-data') return write(html, myDataPage(searchParams.get('lang')));
-      if (pathname === '/support') return write(html, supportPage(searchParams.get('lang'), env));
+      if (Object.hasOwn(informationPages, pathname)) {
+        const locale = searchParams.get('lang');
+        return write(html, addGoogleTag(informationPages[pathname](locale, env), config, siteHref(pathname, locale)));
+      }
       if (pathname === '/.well-known/apple-app-site-association' || pathname === '/.well-known/assetlinks.json') {
         const key = pathname.endsWith('assetlinks.json') ? 'assetlinks.json' : 'apple-app-site-association.json';
         const linkedApps = associations.get(key);
         if (linkedApps) return write('application/json; charset=utf-8', JSON.stringify(linkedApps));
       }
-      if (pathname === '/privacy') return write(html, privacyPage(searchParams.get('lang'), env));
       if (pathname === '/config.js') return write(script, `export const config = ${JSON.stringify(config)};`);
       if (pathname === '/supabase-web.js') return write(script, bundle);
       if (pathname === '/firebase-google-sdk.js' && config?.firebaseGoogle && firebaseBundle) return write(script, firebaseBundle);
@@ -190,7 +190,11 @@ export function createWebServer({ config = getWebConfig(), bundle = new Uint8Arr
             const media = audioResponse(content, request.method === 'GET' ? request.headers.range : undefined);
             return write(type, media.content, media.status, media.headers);
           }
-          return write(type, pathname === '/' ? addSiteVerification(content.toString(), env) : content);
+          if (pathname === '/') {
+            const index = addSiteVerification(content.toString(), env);
+            return write(type, searchParams.has('code') ? index : addGoogleTag(index, config));
+          }
+          return write(type, content);
         } catch {
           response.writeHead(500).end();
           return;

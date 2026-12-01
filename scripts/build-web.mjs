@@ -7,7 +7,8 @@ import { supportPage } from '../support-page.js';
 import { myDataPage } from '../my-data-page.js';
 import { associationFiles } from '../app-links.js';
 import { addSiteVerification, featurePage } from '../feature-pages.js';
-import { sitePages } from '../public/site-pages.js';
+import { addGoogleTag } from '../google-tag.js';
+import { siteHref, sitePages } from '../public/site-pages.js';
 import { bundleFirebaseGoogle, bundleSupabase, getWebConfig, loadWebEnvironment, webFiles } from '../server.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -29,20 +30,20 @@ export async function buildWeb(output, env = process.env) {
     await copyFile(resolve(root, file), target);
   }));
 
+  const index = addSiteVerification(await readFile(resolve(root, 'public/index.html'), 'utf8'), env);
   const pages = new Map([
-    ['index.html', addSiteVerification(await readFile(resolve(root, 'public/index.html'), 'utf8'), env)],
+    ['index.html', addGoogleTag(index, config)],
+    ['app-private.html', index],
     ['config.js', `export const config = ${JSON.stringify(config)};`],
     ['supabase-web.js', supabase],
     ['healthz.json', JSON.stringify({ ok: true })],
-    ['privacy.html', privacyPage('tr', env)],
-    ['privacy-en.html', privacyPage('en', env)],
-    ['terms.html', termsPage('tr')],
-    ['terms-en.html', termsPage('en')],
-    ['my-data.html', myDataPage('tr')],
-    ['my-data-en.html', myDataPage('en')],
-    ['support.html', supportPage('tr', env)],
-    ['support-en.html', supportPage('en', env)],
   ]);
+  for (const [path, render] of Object.entries({ privacy: privacyPage, terms: termsPage, 'my-data': myDataPage, support: supportPage })) {
+    for (const locale of ['tr', 'en']) {
+      const name = path + (locale === 'en' ? '-en.html' : '.html');
+      pages.set(name, addGoogleTag(render(locale, env), config, siteHref('/' + path, locale)));
+    }
+  }
   for (const path of Object.keys(sitePages)) {
     pages.set(path.slice(1) + '.html', featurePage(path, 'tr', config.analyticsId, config.tagManagerId));
     pages.set(path.slice(1) + '-en.html', featurePage(path, 'en', config.analyticsId, config.tagManagerId));
