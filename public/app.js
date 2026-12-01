@@ -850,7 +850,6 @@ function roomsView() {
       <input type="search" id="room-search" placeholder="${t('searchTarget')}" aria-label="${t('searchTarget')}" value="${escape(roomSearch)}"></label>
     ${roomTool('private-rooms', t('privateRooms'), `<div class="private-room-forms">
       <section>
-        <h3>${t('openPrivateRoom')}</h3>
         ${data.profile.ownsPrivateRoom ? `<p class="room-owned" role="status">${t('privateRoomOwned')}</p>`
           : `<form class="stacked" id="create-room-form"><label class="field">${t('roomName')}
             <input name="roomName" value="${escape(draft.roomName)}" required minlength="2" maxlength="32"></label>
@@ -858,7 +857,6 @@ function roomsView() {
             <button class="primary">${t('createRoom')}</button></form>`}
       </section>
       <section>
-        <h3>${t('joinCode')}</h3>
         <form class="stacked" id="join-room-form">
           <label class="field">${t('inviteCode')} <input name="invite" value="${escape(draft.invite)}" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
           <button class="secondary">${t('joinCode')}</button>
@@ -1108,7 +1106,6 @@ function loadPage(view, room) {
   if (currentView === view) return;
   const previous = currentView;
   currentView = view;
-  if (!previous) return;
   if (previous === 'profile') {
     expandedPanels.delete('planner');
     expandedPanels.delete('friends');
@@ -1117,13 +1114,19 @@ function loadPage(view, room) {
   const images = ['/app-mark.webp'];
   if (view === 'room') images.push(roomBackdrop(roomPreferences.themeFor(room)));
   if (view === 'profile') images.push('/library.webp');
-  if (view === 'rooms') images.push(...data.rooms.slice(0, 4).map(entry => roomBackdrop(defaultRoomTheme(entry.id))));
+  if (view === 'rooms') images.push(...data.rooms.slice(0, 4).map(entry =>
+    roomBackdrop(defaultRoomTheme(entry.id, (entry.minutes ?? 0) >= roomThemeUnlockMinutes))));
   const preparation = images.map(preloadImage);
-  if (view === 'games') preparation.push(import('./web-games.js').then(({ gameBackdropUrls, loadGameStyles }) =>
-    Promise.allSettled([...gameBackdropUrls.map(preloadImage), loadGameStyles()])));
+  if (view === 'games') preparation.push(import('./web-games.js').then(({ prepareGames }) => prepareGames()));
+  if (view === 'demo') preparation.push(import('./web-demo.js'));
+  if (view === 'meet' || view === 'together') preparation.push(import('./web-together.js'));
   if (view === 'ranking' && !ranking) preparation.push(loadRanking());
   if (running()) {
     finishPageTransition();
+    return;
+  }
+  if (!previous && view !== 'games') {
+    void Promise.allSettled(preparation);
     return;
   }
   const transition = ++pageTransition;
@@ -1134,6 +1137,26 @@ function loadPage(view, room) {
   window.scrollTo({ top: 0, behavior: 'instant' });
   void waitForPage(preparation).then(() => {
     if (transition === pageTransition) finishPageTransition();
+  });
+}
+
+function loadGamesView(host) {
+  if (!host || renderedGames || host.dataset.loading === 'true') return;
+  host.dataset.loading = 'true';
+  void import('./web-games.js').then(async ({ mountGames, loadGameStyles }) => {
+    await loadGameStyles();
+    if (host.isConnected) renderedGames = mountGames(host, locale);
+  }).catch(() => {
+    if (!host.isConnected) return;
+    const retry = document.createElement('button');
+    retry.className = 'secondary';
+    retry.textContent = t('retry');
+    retry.addEventListener('click', () => {
+      retry.remove();
+      delete host.dataset.loading;
+      loadGamesView(host);
+    }, { once: true });
+    host.append(retry);
   });
 }
 
@@ -1237,7 +1260,7 @@ function render() {
   notification.hidden = !unread;
   notification.textContent = unread || '';
   if (!userId && client && !deletionPage && page === 'demo') {
-    currentView = 'demo';
+    loadPage('demo');
     updatePageMetadata('demo');
     document.querySelector('#location').textContent = t('demoTitle');
     paint('demo:' + locale, () => '<div id="demo-view"></div>');
@@ -1261,8 +1284,7 @@ function render() {
     if (shareCodeDialog.open) shareCodeDialog.close();
   }
   if (!userId || deletionPage || !data) {
-    currentView = undefined;
-    if (!pageLoader.hidden) finishPageTransition();
+    if (!userId || deletionPage) loadPage(deletionPage ? 'deletion' : 'home');
     roomPreferences.sync(null);
     if (verification.open) verification.close();
     const signIn = !userId;
@@ -1304,14 +1326,7 @@ function render() {
   paint(signature, () => view === 'room' ? roomView(room) : view === 'rooms' ? roomsView()
     : view === 'profile' ? profileView() : view === 'ranking' ? rankingView()
       : view === 'games' ? `<section id="games-view"><div class="heading"><h1>${t('games')}</h1></div></section>` : shopView());
-  const gameHost = view === 'games' && content.querySelector('#games-view');
-  if (gameHost && !renderedGames && gameHost.dataset.loading !== 'true') {
-    gameHost.dataset.loading = 'true';
-    void import('./web-games.js').then(async ({ mountGames, loadGameStyles }) => {
-      await loadGameStyles();
-      if (gameHost.isConnected) renderedGames = mountGames(gameHost, locale);
-    }).catch(() => { if (gameHost.isConnected) gameHost.append(t('server')); });
-  }
+  if (view === 'games') loadGamesView(content.querySelector('#games-view'));
   roomPreferences.sync(view === 'room' ? room : null, data.inventory);
   if (view === 'rooms') filterRooms();
   if (data.profile?.tourPending && !tourDialog.open && !lock) showTour(tourIndex);

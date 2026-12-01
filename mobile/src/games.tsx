@@ -15,7 +15,7 @@ export const gameImages: number[] = [atlas, roomThemes.classic.image, ...gameIds
 function GameBackground({ id }: { id: GameId }) {
   const [fallback, setFallback] = useState(false);
   const image = roomThemes[fallback ? 'classic' : gameArt[id].room].image;
-  return <Image source={image} resizeMode="cover" accessible={false} style={styles.cover}
+  return <Image source={image} resizeMode="cover" fadeDuration={0} accessible={false} style={styles.cover}
     onError={fallback ? undefined : () => setFallback(true)} />;
 }
 const arrows = { left: '←', up: '↑', down: '↓', right: '→' } as const;
@@ -154,13 +154,6 @@ function GameConsole({ id, copy, restart, wide }: { id: GameId; copy: Copy; rest
       {snapshot.nodes.map(node => <PixelPiece key={node.key} node={node} text={copy.items[Math.min(node.level ?? 0, copy.items.length - 1)]} />)}
     </View>
     {snapshot.notice && <Text pointerEvents="none" style={styles.precision}>{copy.aligned}</Text>}
-    {snapshot.done && <View style={[styles.full, styles.result]}>
-      <View style={[styles.resultNote, { borderColor: art.edge }]}>
-        <View style={styles.resultIcon}><Texture art={art.icon} /></View>
-        <Text accessibilityRole="header" style={styles.resultTitle}>{copy.ended}</Text>
-        <Button onPress={restart}>{copy.restart}</Button>
-      </View>
-    </View>}
   </>;
 
   return <View style={[ui.card, styles.panel]}>
@@ -169,12 +162,21 @@ function GameConsole({ id, copy, restart, wide }: { id: GameId; copy: Copy; rest
       <Button muted compact onPress={restart}>{copy.restart}</Button>
     </View>
     <View style={[styles.console, wide && styles.wideConsole]}>
-      {id === 'merge' ? <View style={arenaStyle} {...gesture.panHandlers}>{scene}</View>
-        : <Pressable style={arenaStyle} accessible={!snapshot.done && id === 'tower'}
+      <View style={arenaStyle}>
+        {id === 'merge' ? <View style={styles.full} pointerEvents={snapshot.done ? 'none' : 'auto'} {...gesture.panHandlers}>{scene}</View>
+          : <Pressable style={styles.full} disabled={snapshot.done} accessible={!snapshot.done && id === 'tower'}
             accessibilityRole={id === 'tower' ? 'button' : undefined} accessibilityLabel={id === 'tower' ? actionLabel : undefined}
             onPress={id === 'tower' ? () => command('drop') : undefined}
             onPressIn={id === 'glide' ? () => command('hold') : undefined}
             onPressOut={id === 'glide' ? () => command('release') : undefined}>{scene}</Pressable>}
+        {snapshot.done && <View style={[styles.full, styles.result]}>
+          <View style={[styles.resultNote, { borderColor: art.edge }]}>
+            <View style={styles.resultIcon}><Texture art={art.icon} /></View>
+            <Text accessibilityRole="header" style={styles.resultTitle}>{copy.ended}</Text>
+            <Button onPress={restart}>{copy.restart}</Button>
+          </View>
+        </View>}
+      </View>
       <View style={[styles.instructions, wide && styles.wideInstructions]}>
         <View style={styles.stats}>
           <View style={[styles.stat, { flex: 1 }]}>
@@ -256,7 +258,7 @@ const styles = StyleSheet.create({
   result: { zIndex: 5, elevation: 5, backgroundColor: '#211726b8', justifyContent: 'center', alignItems: 'center' },
   resultNote: {
     gap: 6, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 14,
-    borderWidth: 1, borderRadius: 10, backgroundColor: '#332439ed',
+    borderWidth: 1, borderRadius: 10, backgroundColor: '#332439',
   },
   resultIcon: { width: 38, height: 38 },
   resultTitle: { color: '#ffe5c8', fontWeight: '700', fontSize: 14 },

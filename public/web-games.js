@@ -1,24 +1,35 @@
 import { atlasColumns, atlasRows, createGameRound, gameArt } from './game-scenes.js';
 import { roomBackdrop } from './room-art.js';
 import { gameIds, gameText } from './study-games.js';
+import { preloadImage } from './page-loading.js';
 
-export const gameBackdropUrls = ['/library.webp', '/game-art.png', ...gameIds.map(id => roomBackdrop(gameArt[id].room))];
+const gameBackdropUrls = ['/library.webp', '/game-art.png', ...gameIds.map(id => roomBackdrop(gameArt[id].room))];
 
 let stylesheet;
-export function loadGameStyles() {
-  stylesheet ??= new Promise((resolve, reject) => {
+function requestGameStyles() {
+  return new Promise((resolve, reject) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = '/games.css';
     link.addEventListener('load', resolve, { once: true });
     link.addEventListener('error', () => {
       link.remove();
-      stylesheet = undefined;
       reject(new Error('Game styles unavailable'));
     }, { once: true });
     document.head.append(link);
   });
+}
+
+export function loadGameStyles() {
+  stylesheet ??= requestGameStyles().catch(requestGameStyles).catch(error => {
+    stylesheet = undefined;
+    throw error;
+  });
   return stylesheet;
+}
+
+export function prepareGames() {
+  return Promise.all([loadGameStyles(), ...gameBackdropUrls.map(preloadImage)]);
 }
 
 const arrows = { left: '←', up: '↑', down: '↓', right: '→' };
@@ -37,7 +48,8 @@ export function mountGames(host, locale) {
     <div class="game-choices" aria-label="${host.querySelector('h1').textContent}">${gameIds.map(id => {
       const art = gameArt[id];
       return `<button class="game-choice" data-game="${id}" type="button"
-         style="--game-image:url('${roomBackdrop(art.room)}');--game-edge:${art.edge};--game-ink:${art.accent}">
+         style="--game-edge:${art.edge};--game-ink:${art.accent}">
+        <img class="game-cover" data-game-background alt="" src="${roomBackdrop(art.room)}" decoding="async">
         <span class="game-choice-icon">${artwork(art.icon)}</span>
         <span><strong>${t.titles[id]}</strong><small>${t.chapters[id]}</small></span></button>`;
     }).join('')}</div>
@@ -62,12 +74,14 @@ export function mountGames(host, locale) {
       <div class="game-console">
         <div class="game-arena game-${id}" tabindex="0" aria-label="${t.titles[id]}">
           <div class="game-backdrop" aria-hidden="true">
-            <img class="game-room-art" alt="" src="${roomBackdrop(art.room)}" decoding="async">
+            <img class="game-room-art" data-game-background alt="" src="${roomBackdrop(art.room)}" decoding="async">
           </div>
-          ${id === 'merge' ? `<div class="game-board-grid" aria-hidden="true">${'<i></i>'.repeat(16)}</div>` : ''}
-          ${id === 'tower' ? '<div class="game-guide-line" aria-hidden="true" hidden></div>' : ''}
-          <div class="game-world"></div>
-          <span class="game-precision" hidden>${t.aligned}</span>
+          <div class="game-playfield">
+            ${id === 'merge' ? `<div class="game-board-grid" aria-hidden="true">${'<i></i>'.repeat(16)}</div>` : ''}
+            ${id === 'tower' ? '<div class="game-guide-line" aria-hidden="true" hidden></div>' : ''}
+            <div class="game-world"></div>
+            <span class="game-precision" hidden>${t.aligned}</span>
+          </div>
           <div class="game-result" hidden><div>${artwork(art.icon)}
             <strong>${t.ended}</strong><button class="primary" type="button" data-game-restart>${t.restart}</button></div></div>
         </div>
@@ -87,19 +101,34 @@ export function mountGames(host, locale) {
     const arena = panel.querySelector('.game-arena');
     ui = {
       arena, world: arena.querySelector('.game-world'), backdrop: arena.querySelector('.game-backdrop'),
+      playfield: arena.querySelector('.game-playfield'),
       guide: arena.querySelector('.game-guide-line'), precision: arena.querySelector('.game-precision'),
       end: arena.querySelector('.game-result'), score: panel.querySelector('[data-game-score]'),
       impact: panel.querySelector('[data-impact-count]'), rings: panel.querySelectorAll('.game-impact-rings i'),
       action: panel.querySelector('[data-game-action]'),
     };
-    const backdrop = arena.querySelector('.game-room-art');
-    const setFallback = () => { backdrop.hidden = true; };
-    const restore = () => { backdrop.hidden = false; };
-    backdrop.addEventListener('error', setFallback);
-    backdrop.addEventListener('load', restore);
-    if (backdrop.complete && !backdrop.naturalWidth) setFallback();
+    watchBackdrop(arena.querySelector('.game-room-art'));
     paint();
     animation = requestAnimationFrame(frame);
+  }
+
+  function retryBackdrop(image) {
+    const url = new URL(image.src);
+    url.searchParams.set('retry', String(Date.now()));
+    image.src = url.href;
+  }
+
+  function watchBackdrop(image) {
+    let retried = false;
+    const showFallback = () => {
+      image.hidden = true;
+      if (retried || !navigator.onLine) return;
+      retried = true;
+      retryBackdrop(image);
+    };
+    image.addEventListener('load', () => { image.hidden = false; }, { signal });
+    image.addEventListener('error', showFallback, { signal });
+    if (image.complete && !image.naturalWidth) showFallback();
   }
 
   function renderNode(node, order) {
@@ -153,7 +182,11 @@ export function mountGames(host, locale) {
       }
     }
     ui.precision.hidden = !state.notice;
-    ui.end.hidden = !state.done;
+    if (ui.end.hidden && state.done) {
+      ui.end.hidden = false;
+      ui.playfield.inert = true;
+      if (panel.contains(document.activeElement)) ui.end.querySelector('button').focus({ preventScroll: true });
+    }
     if (ui.score.textContent !== String(state.score)) ui.score.textContent = state.score;
     if (ui.impact && ui.impact.textContent !== `${state.hits}/5`) {
       ui.impact.textContent = `${state.hits}/5`;
@@ -221,8 +254,7 @@ export function mountGames(host, locale) {
   host.addEventListener('lostpointercapture', releasePointer, { signal });
   window.addEventListener('blur', releasePointer, { signal });
   window.addEventListener('online', () => {
-    const backdrop = ui.backdrop.querySelector('.game-room-art');
-    if (backdrop.hidden) backdrop.src = roomBackdrop(gameArt[selected].room) + '?reconnect=1';
+    host.querySelectorAll('[data-game-background][hidden]').forEach(retryBackdrop);
   }, { signal });
   reduceMotion.addEventListener('change', paint, { signal });
   document.addEventListener('visibilitychange', () => {
@@ -247,6 +279,7 @@ export function mountGames(host, locale) {
     flightKey = undefined;
     command('release');
   }, { signal });
+  host.querySelectorAll('.game-cover').forEach(watchBackdrop);
   choose('tower');
   return () => { cancelAnimationFrame(animation); controller.abort(); };
 }

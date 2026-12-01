@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   frame: { flex: 1, borderWidth: 1, borderRadius: 14, borderColor: '#d09369', backgroundColor: '#251a2ce8',
     padding: 10, alignItems: 'center', justifyContent: 'space-evenly' },
   brandRow: { alignItems: 'center', justifyContent: 'center', gap: 3 },
-  logo: { width: 53, height: 53 },
+  logo: { width: 74, height: 74 },
   brand: { color: '#ffd9ac', textAlign: 'center', fontSize: 14, fontWeight: '800', flexShrink: 1 },
   options: { width:'100%', gap:4, marginBottom:8 },
   switchRow: { flexDirection:'row', justifyContent:'space-between', alignItems:'center', gap:6 },

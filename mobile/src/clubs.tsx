@@ -17,6 +17,7 @@ export function Directory({ rooms, current, pending, ownsPrivateRoom, coins, loc
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const { width, fontScale } = useWindowDimensions();
+  const wide = width >= 670 && fontScale < 1.35;
   const query = search.trim().toLocaleLowerCase(locale);
   const visible = rooms.filter(room =>
     [room.name, room.name_en].some(value => value.toLocaleLowerCase(locale).includes(query)));
@@ -25,17 +26,15 @@ export function Directory({ rooms, current, pending, ownsPrivateRoom, coins, loc
       style={ui.input} value={search} onChangeText={searchFor} maxLength={48} />
     <View style={ui.card}>
       <Disclosure title={t.privateRooms}>
-        <View style={[styles.privateForms, width >= 670 && fontScale < 1.35 && styles.wideForms]}>
+        <View style={[styles.privateForms, wide && styles.wideForms]}>
           <View style={styles.privateForm}>
-            <Text style={ui.heading}>{t.openPrivateRoom}</Text>
             {ownsPrivateRoom ? <Text style={ui.small}>{t.privateRoomOwned}</Text> : <>
               <Field label={t.roomName} value={name} onChangeText={setName} maxLength={32} />
               <Text style={ui.small}>{t.privateRoomExpiryHelp}</Text>
               <Button disabled={pending || coins < 10 || name.trim().length < 2} onPress={() => create(name.trim())}>{t.createRoom}</Button>
             </>}
           </View>
-          <View style={styles.privateForm}>
-            <Text style={ui.heading}>{t.joinCode}</Text>
+          <View style={[styles.privateForm, wide ? styles.sideDivider : styles.topDivider]}>
             <Field label={t.inviteCode} value={code} onChangeText={value => setCode(value.replace(/\D/g, ''))}
               maxLength={6} keyboardType="number-pad" />
             <Button muted disabled={pending || code.length !== 6} onPress={() => enter(code)}>{t.joinCode}</Button>
@@ -85,10 +84,11 @@ export function RoomGoal({ progress, t }: { progress: number; t: Translation }) 
 }
 
 const styles = StyleSheet.create({
-  privateForms: { gap: 9 },
+  privateForms: { borderRadius: 10, borderWidth: 1, borderColor: '#66495b', backgroundColor: '#261d2a' },
   wideForms: { flexDirection: 'row', alignItems: 'stretch' },
-  privateForm: { flex: 1, minWidth: 0, gap: 8, borderRadius: 10, padding: 10,
-    borderWidth: 1, borderColor: '#66495b', backgroundColor: '#261d2a' },
+  privateForm: { flex: 1, minWidth: 0, gap: 8, padding: 10 },
+  sideDivider: { borderStartWidth: 1, borderColor: '#66495b' },
+  topDivider: { borderTopWidth: 1, borderColor: '#66495b' },
   roomGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   roomCard: { width: '48.5%', gap: 6, padding: 9, minWidth: 0 },
   preview: { width: '100%', height: 62, borderRadius: 8, backgroundColor: '#31233a' },

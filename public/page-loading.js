@@ -4,8 +4,9 @@ export function preloadImage(url) {
   if (!imageCache.has(url)) {
     const image = new Image();
     const promise = new Promise(resolve => {
-      image.onload = () => {
-        void image.decode().catch(() => {}).then(() => resolve(true));
+      image.onload = async () => {
+        try { await image.decode?.(); } catch {}
+        resolve(true);
       };
       image.onerror = () => resolve(false);
       image.src = url;
