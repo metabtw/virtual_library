@@ -11,7 +11,8 @@ import { portrait, propImage, writingFrames } from './sprites.js';
 import { avatarOptions, avatarPresets, defaultAvatar, deskEquipment, dressedAvatar, hairStyles,
   hasPropArt, petAppearance, pickAvatarStyle, writingSize } from './avatar-art.js';
 import { createRoomPreferences } from './room-preferences.js';
-import { createStudyCardPreview, messageFor, reactionArt } from './web-social.js';
+import { createStudyCardPreview, messageFor } from './web-social.js';
+import { deskMessageCodes, deskMessageText, deskNotices } from './desk-messages.js';
 import { webText } from './web-strings.js';
 import { adCooldownSeconds, boxArt, boxLabels, boxOdds, breakPresets, canBuyFromShop, roomGoalMinutes, roomProgressMinutes, roomThemeUnlockMinutes } from './study-rewards.js';
 import { focusQuests, friendsPanel, studyInviteButton, studyInvitations } from './community.js';
@@ -128,8 +129,7 @@ const categories = {
   all: 'catalogAll', wearable: 'catalogClothes', hair: 'catalogHair', desk: 'catalogDesk',
   pet: 'catalogPets', ambience: 'catalogSound', rare: 'catalogChests',
 };
-const draft = { email: '', code: '', avatarName: null, roomName: '', invite: '', referral: '', friendCode: '',
-  acceptTerms: false, acknowledgePrivacy: false, measureWeb: false };
+const draft = { email: '', code: '', avatarName: null, roomName: '', invite: '', referral: '', friendCode: '', acceptTerms: false };
 const seenReactions = new Set();
 const roomConnection = createRoomConnection();
 let locale = initialLanguage();
@@ -359,6 +359,8 @@ function translateChrome() {
   document.querySelector('nav').setAttribute('aria-label', t('menu'));
   content.setAttribute('aria-label', t('library'));
   for (const element of document.querySelectorAll('[data-text]')) element.textContent = t(element.dataset.text);
+  reactionDialog.querySelector('.desk-message-options').innerHTML = deskMessageCodes.map(code =>
+    `<button class="secondary" type="button" data-action="react" data-value="message" data-message="${code}">${deskMessageText(code, locale)}</button>`).join('');
   languageToggle.lang = locale === 'en' ? 'tr' : 'en';
   languageToggle.textContent = languageToggle.lang.toUpperCase();
   languageToggle.setAttribute('aria-label', locale === 'en' ? 'Türkçeye geç' : 'Switch to English');
@@ -504,12 +506,11 @@ async function request(action, payload) {
     refreshing = false;
     syncPresence();
     if (document.hidden && result.profile?.room) void sendRoomPresence('background');
-    const incoming = (result.reactions ?? []).filter(event => !seenReactions.has(event.id));
+    const incoming = deskNotices(result.reactions, result.quickMessages, locale, t).filter(event => !seenReactions.has(event.id));
     for (const event of incoming) seenReactions.add(event.id);
     if (seenReactions.size > 128) for (const id of [...seenReactions].slice(0, 64)) seenReactions.delete(id);
     if (incoming.length && !data.profile?.doNotDisturb) {
-      toast(incoming.map(event =>
-        `${reactionArt[event.kind]} ${event.name} ${t(event.kind === 'coffee' ? 'coffeeReceived' : 'clapReceived')}`).join(' · '));
+      toast(incoming.map(event => event.text).join(' · '));
       notice.dataset.incomingReaction = 'true';
     }
     if (missedFriends) toast(t('newFriendCount').replace('{amount}', missedFriends));
@@ -548,7 +549,7 @@ function reflectSession(next) {
   if (id) {
     registering = false;
     draft.email = '';
-    draft.acceptTerms = draft.acknowledgePrivacy = draft.measureWeb = false;
+    draft.acceptTerms = false;
   }
   planner?.close();
   planner = undefined;
@@ -600,19 +601,18 @@ function updatePageMetadata(view) {
   metrics.page(view === 'deletion' || view === 'meet' || meetingId() ? undefined : view === 'home' ? '/' : '/#' + view, meta.title);
 }
 
-function registrationApprovals() {
+function registrationApprovals(submitLabel) {
   const terms = `<a href="${termsHref()}#kayit-ve-olcum" target="_blank" rel="noopener">${t('registrationTermsLink')}</a>`;
   const privacy = `<a href="${privacyHref()}" target="_blank" rel="noopener">${t('registrationPrivacyLink')}</a>`;
   return `<fieldset class="registration-approvals">
     <legend>${t('registrationApprovals')}</legend>
-    <p class="registration-hint">${t('registrationRequired')}</p>
     <label><input type="checkbox" name="acceptTerms" required ${draft.acceptTerms ? 'checked' : ''}>
-      <span>${t('acceptRegistrationTerms').replace('{terms}', terms)}</span></label>
-    <label><input type="checkbox" name="acknowledgePrivacy" required ${draft.acknowledgePrivacy ? 'checked' : ''}>
-      <span>${t('acknowledgeRegistrationPrivacy').replace('{privacy}', privacy)}</span></label>
-    ${config?.analyticsId ? `<label class="registration-measurement">
-      <input type="checkbox" name="measureWeb" ${draft.measureWeb ? 'checked' : ''}>
-      <span>${t('registrationMeasurement')}<small>${t('registrationMeasurementHelp')}</small></span></label>` : ''}
+      <span>${t('acceptRegistrationTerms').replace('{terms}', terms).replace('{privacy}', privacy)}</span></label>
+    ${config?.analyticsId ? `<p class="registration-hint">${t('registrationMeasurementHelp')}</p>` : ''}
+    <div class="registration-actions">
+      <button class="primary" type="submit">${t(submitLabel)}</button>
+      ${config?.analyticsId ? `<button class="secondary" type="submit" name="measurement" value="allow">${t('registrationMeasurement')}</button>` : ''}
+    </div>
   </fieldset>`;
 }
 
@@ -648,13 +648,12 @@ function signInView() {
       </div>` : `${deletionPage || !registering ? `<p>${t(deletionPage ? 'deletionSignIn' : 'emailPrompt')}</p>` : ''}
       <form id="email-form" class="stacked">
         <label class="field">${t('email')} <input id="sign-in-email" type="email" name="email" required autocomplete="email" value="${escape(draft.email)}"></label>
-        ${!deletionPage && registering ? registrationApprovals() : ''}
-        <button class="primary">${t(!deletionPage && registering ? 'registerEmail' : 'sendEmail')}</button>
+        ${!deletionPage && registering ? registrationApprovals('registerEmail') : `<button class="primary">${t('sendEmail')}</button>`}
       </form>`}
     ${emailFeedback ? `<p class="auth-feedback" role="alert">${t(emailFeedback)}</p>` : ''}
     <div class="auth-links"><a class="secondary account-button account-data" href="${privacyHref()}">${t('readPrivacy')}</a>
     ${termsButton()}${supportButton()}
-    ${deletionPage ? backToProfile() : `<a class="secondary account-button account-danger" href="${deletionHref()}">${t('deletionPage')}</a>`}</div>
+    ${deletionPage ? backToProfile() : ''}</div>
     ${deletionPage ? '' : featureLinks()}
   </section>`;
 }
@@ -734,6 +733,7 @@ function refreshDeskDialog() {
   const room = data.rooms.find(entry => entry.id === data.profile?.room);
   const accepts = member.acceptsInteractions !== false;
   reactionDialog.querySelector('h2').textContent = member.name;
+  reactionDialog.querySelector('[data-desk-messages]').hidden = !accepts || !Array.isArray(data.quickMessages);
   const friend = reactionDialog.querySelector('[data-action="addDeskFriend"]');
   friend.hidden = !room || !!room.private || Boolean(member.friendStatus);
   for (const reaction of reactionDialog.querySelectorAll('[data-action="react"]')) {
@@ -981,8 +981,8 @@ function profileView() {
     <div class="code-field"><button type="button" class="secondary" data-referral-prefix aria-label="${t('switchCodePrefix')} · ${referralPrefix}-">${referralPrefix}-</button>
     <input id="registration-code" name="referral" value="${escape(draft.referral)}" maxlength="15" autocapitalize="characters" autocomplete="off"></div></div>` : ''}
   ${avatarPresetPicker()}<div class="form-options">${avatarFields()}</div>
-  ${!profile && !acceptedWebPolicy ? registrationApprovals() : ''}
-  <button class="primary">${t('saveAvatar')}</button></form>` : `<div class="profile-details"><h2>${name}</h2>
+  ${!profile && !acceptedWebPolicy ? registrationApprovals('saveAvatar') : `<button class="primary">${t('saveAvatar')}</button>`}
+  </form>` : `<div class="profile-details"><h2>${name}</h2>
     <dl class="profile-codes">
       ${readerCode ? profileCode('readerCode', readerCode) : profileCode('accountId', userId, false)}
       ${referralCode ? profileCode('referralCode', referralCode) : ''}
@@ -1272,7 +1272,14 @@ function render() {
         renderedDemo = mountDemo(host, { t, locale, getAccess: () => demoAccess, saveAccess: saveDemoAccess,
           invoke: (action, payload) => invokeLibrary(client, action, payload),
           showTour: () => showTour(0, 'preview'),
-          register: () => { demoLogin = registering = true; location.hash = 'register'; },
+          renderDesk: working => seat({
+            own: true, name: t('demoName'), status: 'desk', activity: working ? 'working' : 'desk', avatar: defaultAvatar, placed: [],
+          }, 4, [2, 2]),
+          register: signup => {
+            demoLogin = Boolean(demoAccess);
+            registering = signup;
+            location.hash = signup ? 'register' : 'sign-in';
+          },
         });
       }).catch(() => { if (host.isConnected) host.textContent = t('server'); });
     }
@@ -1604,9 +1611,10 @@ document.addEventListener('submit', async event => {
   if (busy || !client) return;
   const fields = new FormData(form);
   if (form.elements.namedItem('acceptTerms') && !form.reportValidity()) return;
+  const allowMeasurement = event.submitter?.name === 'measurement' && event.submitter.value === 'allow';
   if (form.id === 'email-form' || form.id === 'code-form') {
     if (form.id === 'email-form' && emailSentTo && Date.now() < emailRetryAt) return;
-    const button = form.querySelector('button');
+    const button = event.submitter ?? form.querySelector('button');
     busy = button.disabled = true;
     emailFeedback = '';
     let sent = false;
@@ -1619,7 +1627,7 @@ document.addEventListener('submit', async event => {
           ...(acceptsPolicy ? { data: webPolicyAcceptance() } : {}) };
         const { error } = await client.auth.signInWithOtp({ email, options });
         if (error) throw error;
-        if (acceptsPolicy) metrics.setAllowed(fields.has('measureWeb'));
+        if (acceptsPolicy) metrics.setAllowed(allowMeasurement);
         emailSentTo = email;
         emailRetryAt = Date.now() + 60000;
         draft.code = '';
@@ -1643,13 +1651,13 @@ document.addEventListener('submit', async event => {
   if (form.id === 'avatar-form') {
     if (!data.profile && !acceptedWebPolicy) {
       busy = true;
-      const button = form.querySelector('button.primary');
+      const button = event.submitter ?? form.querySelector('button.primary');
       button.disabled = true;
       try {
         const { error } = await client.auth.updateUser({ data: webPolicyAcceptance() });
         if (error) throw error;
         acceptedWebPolicy = true;
-        metrics.setAllowed(fields.has('measureWeb'));
+        metrics.setAllowed(allowMeasurement);
       } catch {
         toast(t('authError'));
         return;
@@ -1793,7 +1801,8 @@ document.addEventListener('click', async event => {
   if (action === 'abandon' && !confirm(t('abandonConfirm'))) return;
   const payload = {
     join: { room: value }, status: { status: value }, start: { duration: duration(), breakMinutes: breakLength(), planId: data.todayPlans?.some(plan => plan.id === chosenPlan) ? chosenPlan : undefined },
-    openBox: { tier: value, price: Number(button.dataset.price) }, buy: { item: value }, place: { item: value }, react: { desk: selectedDesk?.desk_ref, kind: value },
+    openBox: { tier: value, price: Number(button.dataset.price) }, buy: { item: value }, place: { item: value },
+    react: { desk: selectedDesk?.desk_ref, kind: value, message: button.dataset.message },
     addDeskFriend: { desk: selectedDesk?.desk_ref },
     rankingVisibility: { visible: value === 'true' },
     answerFriend: { id: value, answer: button.dataset.answer }, removeFriend: { id: value },
@@ -1806,7 +1815,7 @@ document.addEventListener('click', async event => {
   if (success) {
     if (action === 'join' || (action === 'answerStudyInvite' && data.joinedInvite)) location.hash = 'room';
     if (action === 'buy') toast(t('buySuccess'));
-    if (action === 'react') { reactionDialog.close(); toast(t('reactionSent')); }
+    if (action === 'react') { reactionDialog.close(); toast(t(value === 'message' ? 'deskMessageSent' : 'reactionSent')); }
     if (action === 'addDeskFriend') { reactionDialog.close(); toast(t('friendSent')); }
     if (action === 'inviteFriend') {
       toast(t('studyInviteSent'));

@@ -958,9 +958,9 @@ dialog {max-height:calc(100dvh - 24px);overflow:auto}
 .registration-approvals > label {display:grid;grid-template-columns:19px minmax(0,1fr);align-items:start;gap:9px;margin:0;padding:8px 0;color:var(--ink);font-size:13px;line-height:1.5;cursor:pointer}
 .registration-approvals input[type="checkbox"] {width:18px;height:18px;margin:1px 0 0;padding:0;accent-color:var(--accent)}
 .registration-approvals label a {text-decoration:underline;color:var(--accent)}
-.registration-approvals small,.registration-hint {font-size:12px;color:var(--muted)}
-.registration-approvals small {display:block;margin-top:3px}
-.registration-approvals .registration-measurement {margin-top:3px;border-top:1px solid var(--line)}
+.registration-hint {font-size:12px;color:var(--muted)}
+.registration-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:8px;margin-top:10px}
+.registration-actions button {min-height:44px;margin:0;white-space:normal;overflow-wrap:anywhere}
 
 .room-tools {display:grid;gap:10px;margin-bottom:18px}
 .room-search {position:relative;display:block;width:100%;max-width:30rem;margin:0}
@@ -1017,6 +1017,11 @@ dialog {max-height:calc(100dvh - 24px);overflow:auto}
 @keyframes coffee-steam {from {opacity:0;transform:none} 35% {opacity:.8} to {opacity:0;transform:translate(4px,-11px)}}
 @media (prefers-reduced-motion:reduce) {.coffee-arrival,.desk-coffee i {animation:none}}
 #reaction-dialog [data-desk-feedback]:empty {display:none}
+#reaction-dialog {width:min(31rem,calc(100% - 24px))}
+#desk-messages-title {margin:14px 0 8px;font-size:.94rem}
+.desk-message-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.desk-message-options button {min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:7px 8px}
+.desk-dialog-footer {display:flex;justify-content:flex-end;margin-top:14px}
 
 #coin-notice {position:fixed;z-index:25;top:max(8px,env(safe-area-inset-top));left:0;right:0;
   display:flex;justify-content:center;padding-inline:12px;pointer-events:none}
@@ -1109,15 +1114,17 @@ dialog {max-height:calc(100dvh - 24px);overflow:auto}
 [data-disclosure="planner"] {margin-top:12px}
 [data-study-planner] .planner-card {margin-top:4px;padding:2px 0 6px;background:none;box-shadow:none;border:0;backdrop-filter:none}
 
-.demo-entry,.demo-actions,.demo-header {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.demo-entry,.demo-actions {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;gap:8px}
+.demo-entry > :is(a,button),.demo-actions button {display:grid;place-items:center;min-height:48px;margin:0;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .demo-entry {margin:4px 0 12px}
-.demo-header {justify-content:space-between}
-.demo-header h1 {margin:0}
+.demo-card {align-items:stretch;max-width:56rem;margin-inline:auto}
+.demo-card > h1 {margin:0}
 .demo-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;margin:14px 0}
 .demo-scene {display:grid;place-content:center;justify-items:center;gap:8px;min-height:220px;border-radius:12px;
   background:linear-gradient(#21152635,#211526b8),url('/library.webp') center/cover}
-.demo-scene img {image-rendering:pixelated}
-.demo-scene strong {background:#211526;border-radius:8px;padding:4px 10px}
+.demo-scene .seat {width:clamp(144px,25vw,220px);max-width:100%;min-height:0}
+.demo-scene .sprite.small {width:clamp(70px,10vw,106px)}
+.demo-controls button {width:100%;min-height:46px;margin-top:6px}
 .demo-controls p {line-height:1.5}
 .demo-error:empty {display:none}
 .demo-error {color:#ffd1a9}
@@ -1131,8 +1138,8 @@ dialog {max-height:calc(100dvh - 24px);overflow:auto}
 .demo-transfer-note {color:var(--accent)}
 @media(max-width:640px) {
   .demo-layout {grid-template-columns:minmax(0,1fr);gap:8px}
-  .demo-scene {min-height:150px}
-  .demo-scene img {width:49px}
+  .demo-scene {min-height:174px;padding:10px 0}
+  .demo-actions button {padding-inline:5px}
 }
 
 .room-expiry {color:var(--muted);font-size:.8rem}

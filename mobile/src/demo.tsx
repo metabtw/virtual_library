@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, ImageBackground, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { defaultAvatar } from '../../public/avatar-art';
+import { AppState, ImageBackground, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { demoClock, demoDurations, demoError, type DemoAccess, type DemoState } from '../../public/demo';
 import { demoEvent, readDemoAccess, startDemo, writeDemoAccess } from './api';
 import { TourSheet } from './arrival';
 import { Games } from './games';
-import { Sprite } from './scene';
+import { DemoDesk } from './scene';
 import type { Locale, Translation } from './strings';
 import { roomThemes } from './themes';
 import { Button, Options, ui } from './ui';
@@ -22,6 +21,8 @@ export function Demo({ locale, t, register }: { locale: Locale; t: Translation; 
   const [error, setError] = useState<keyof Translation>();
   const [tour, setTour] = useState(false);
   const [games, setGames] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  const inlineActions = width >= 360 && fontScale < 1.35;
 
   const run = useCallback(async (operation: string, minutes = 25) => {
     if (!active.current || busy.current || (!access.current && operation !== 'create')) return false;
@@ -98,10 +99,8 @@ export function Demo({ locale, t, register }: { locale: Locale; t: Translation; 
   return <ScrollView contentContainerStyle={ui.content}>
     <View style={ui.card}>
       <Text accessibilityRole="header" style={ui.heading}>{t.demoTitle}</Text>
-      {!demo && <Button compact muted disabled={pending} onPress={() => register(Boolean(access.current))}>{t.signInTitle}</Button>}
       <ImageBackground source={roomThemes.classic.image} style={styles.scene} imageStyle={styles.room}>
-        <Sprite avatar={defaultAvatar} width={59} />
-        <Text style={styles.name}>{t.demoName}</Text>
+        <DemoDesk t={t} working={Boolean(demo?.endAt)} />
       </ImageBackground>
       <Text style={ui.small}>{t.demoIntro}</Text>
       {error && <Text accessibilityLiveRegion="polite" style={ui.warning}>{t[error]}</Text>}
@@ -124,9 +123,13 @@ export function Demo({ locale, t, register }: { locale: Locale; t: Translation; 
       </> : <Button disabled={!ready || pending} onPress={() => void run(access.current ? 'state' : 'create')}>
         {access.current ? t.demoRetry : t.demoCreate}
       </Button>}
-      <Button tone="tour" onPress={() => setTour(true)}>{t.tourOpen}</Button>
-      {!!demo && !expired && <Button muted disabled={pending || needsCheck} onPress={() => void leave('games')}>{t.games}</Button>}
-      {!!demo && <Button disabled={pending || needsCheck} onPress={() => void leave('register')}>{t.demoRegister}</Button>}
+      <View style={[styles.actions, inlineActions && styles.actionRow]}>
+        <Button style={inlineActions && styles.action} compact={inlineActions} tone="tour" onPress={() => setTour(true)}>{t.tourOpen}</Button>
+        {!!demo && !expired && <Button style={inlineActions && styles.action} compact={inlineActions} muted
+          disabled={pending || needsCheck} onPress={() => void leave('games')}>{t.games}</Button>}
+        <Button style={inlineActions && styles.action} compact={inlineActions} muted={!demo}
+          disabled={pending || needsCheck} onPress={() => void leave('register')}>{demo ? t.demoRegister : t.signIn}</Button>
+      </View>
     </View>
     {games && !expired && <Games locale={locale} t={t} />}
     {tour && <TourSheet t={t} finish={() => setTour(false)} pending={false} error="" />}
@@ -134,7 +137,9 @@ export function Demo({ locale, t, register }: { locale: Locale; t: Translation; 
 }
 
 const styles = StyleSheet.create({
-  scene: { height: 158, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  scene: { minHeight: 188, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
   room: { borderRadius: 12, opacity: .75 },
-  name: { color: '#fdf0dd', backgroundColor: '#211526', borderRadius: 5, paddingHorizontal: 8, paddingVertical: 3 },
+  actions: { gap: 8, alignItems: 'stretch' },
+  actionRow: { flexDirection: 'row' },
+  action: { flex: 1, minWidth: 0 },
 });

@@ -670,6 +670,25 @@ try {
   await db.query("update public.desk_coffee_cups set arrived_ms = public.library_time_ms() - 12001 where recipient = $1", [receiverDeskUser]);
   assert.equal((await action(receiverDeskUser, 'setDoNotDisturb', { enabled: false })).members.find(member => member.own).coffeeCup, null);
 
+  const quickMessage = { desk: receiverDesk, kind: 'message', message: 'good-work' };
+  assert.equal((await action(hostDeskUser, 'react', { ...quickMessage, message: 'arbitrary text' })).error, 'invalidReaction');
+  assert.equal((await action(separateRoomUser, 'react', quickMessage)).error, 'reactionUnavailable');
+  await db.query('update public.desk_reactions set created_ms = public.library_time_ms() - 4100 where from_user = $1', [hostDeskUser]);
+  const sentMessage = await action(hostDeskUser, 'react', quickMessage);
+  assert.equal(sentMessage.profile.coins, coffeeSend.profile.coins);
+  assert.deepEqual(sentMessage.quickMessages, []);
+  assert.deepEqual((await action(separateRoomUser, 'state')).quickMessages, []);
+  const receivedMessage = await action(receiverDeskUser, 'state');
+  assert.deepEqual(receivedMessage.reactions, [], 'existing clients only receive coffee or clap');
+  assert.deepEqual(receivedMessage.quickMessages.map(event => event.code), ['good-work']);
+  assert.equal((await action(hostDeskUser, 'react', { desk: receiverDesk, kind: 'clap' })).error, 'reactionSlowDown');
+  assert.deepEqual((await action(receiverDeskUser, 'setDoNotDisturb', { enabled: true })).quickMessages, []);
+  assert.equal((await action(hostDeskUser, 'react', quickMessage)).error, 'interactionUnavailable');
+  await db.query('update public.desk_reactions set created_ms = public.library_time_ms() - 4100 where from_user = $1', [hostDeskUser]);
+  assert.deepEqual((await action(receiverDeskUser, 'setDoNotDisturb', { enabled: false })).quickMessages, []);
+  assert.equal((await action(hostDeskUser, 'react', { desk: receiverDesk, kind: 'clap' })).profile.room, 'art');
+  assert.deepEqual((await action(receiverDeskUser, 'state')).reactions.map(event => event.kind), ['clap']);
+
   await action(hostDeskUser, 'leave');
   const deskPrivateRoom = (await action(hostDeskUser, 'createRoom', { name: 'Masa Erişimi' })).rooms.find(room => room.owned);
   await action(receiverDeskUser, 'leave');
@@ -1009,7 +1028,7 @@ try {
   assert.equal(summary.week.minutes,5);
   assert.deepEqual(summary.week.topics,['Üçgenler']);
 
-  console.log('Postgres: rooms, activity, RLS, focus, coins, daily quests, chests, profile codes, referrals, friends, study invites, signed-ad settlement, push leases, shop, pets, ranking, account deletion, guest trial transfer, private room deadlines, appointments, shared goals and weekly recaps passed.');
+  console.log('Postgres: rooms, activity, RLS, focus, coins, daily quests, chests, profile codes, referrals, friends, quick messages, study invites, signed-ad settlement, push leases, shop, pets, ranking, account deletion, guest trial transfer, private room deadlines, appointments, shared goals and weekly recaps passed.');
 } finally {
   await db.close();
 }

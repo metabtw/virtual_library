@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
 const buttonTones = {
   support: { surface: { backgroundColor: '#235246', borderColor: '#559687', borderWidth: 1 }, label: { color: '#dbfceb' } },
@@ -10,13 +10,13 @@ const buttonTones = {
   danger: { surface: { backgroundColor: '#642934', borderColor: '#b75e69', borderWidth: 1 }, label: { color: '#ffd9d8' } },
 };
 
-export function Button({ children, onPress, disabled, muted, compact, tone, accessibilityLabel }: {
+export function Button({ children, onPress, disabled, muted, compact, tone, accessibilityLabel, style }: {
   children: ReactNode; onPress: () => void; disabled?: boolean; muted?: boolean; compact?: boolean;
-  tone?: keyof typeof buttonTones; accessibilityLabel?: string;
+  tone?: keyof typeof buttonTones; accessibilityLabel?: string; style?: StyleProp<ViewStyle>;
 }) {
   const colors = tone ? buttonTones[tone] : undefined;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [ui.button, compact && ui.compactButton, muted && ui.mutedButton, colors?.surface, (disabled || pressed) && { opacity: .54 }]}>
+    style={({ pressed }) => [ui.button, compact && ui.compactButton, muted && ui.mutedButton, colors?.surface, style, (disabled || pressed) && { opacity: .54 }]}>
     <Text style={[ui.buttonText, compact && ui.compactButtonText, muted && ui.ink, colors?.label]}>{children}</Text>
   </Pressable>;
 }

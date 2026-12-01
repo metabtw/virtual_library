@@ -45,6 +45,7 @@ export const webFiles = new Map([
   ['/web-demo.js', ['public/web-demo.js', script]],
   ...tourSteps.map(step => ['/tour/' + step.image + '.webp', ['public/tour/' + step.image + '.webp', image]]),
   ['/room-art.js', ['public/room-art.js', script]],
+  ['/desk-messages.js', ['public/desk-messages.js', script]],
   ['/site-pages.js', ['public/site-pages.js', script]],
   ['/google-measurement.js', ['public/google-measurement.js', script]],
   ['/web-analytics.js', ['public/web-analytics.js', script]],

@@ -1,25 +1,27 @@
-import { defaultAvatar } from './avatar-art.js';
 import { demoClock, demoDurations, demoError } from './demo.js';
-import { portrait } from './sprites.js';
 
-export function mountDemo(host, { t, locale, getAccess, saveAccess, invoke, showTour, register }) {
+export function mountDemo(host, { t, locale, getAccess, saveAccess, invoke, showTour, renderDesk, register }) {
   let state, observed, busy = false, selection = 25, showingGames = false, disposeGames, error = '';
   const controller = new AbortController();
   const { signal } = controller;
   host.innerHTML = `<section class="card demo-card">
-    <div class="demo-header"><h1>${t('demoTitle')}</h1><button class="secondary" data-demo="register">${t('signInTitle')}</button></div>
+    <h1>${t('demoTitle')}</h1>
     <div class="demo-layout">
-      <div class="demo-scene"><img src="${portrait(defaultAvatar)}" width="68" alt=""><strong>${t('demoName')}</strong></div>
+      <div class="demo-scene" data-demo-desk></div>
       <div class="demo-controls"><p>${t('demoIntro')}</p><div data-demo-status></div></div>
     </div>
     <div class="demo-actions"><button class="secondary account-button account-tour" data-demo="tour">${t('tourOpen')}</button>
     <button class="secondary" data-demo="games" hidden>${t('games')}</button>
-    <button class="primary" data-demo="register">${t('demoRegister')}</button></div>
+    <button class="secondary" data-demo="sign-in">${t('signIn')}</button>
+    <button class="primary" data-demo="register" hidden>${t('demoRegister')}</button></div>
     <div data-demo-games hidden><h1>${t('games')}</h1></div>
   </section>`;
   const panel = host.querySelector('[data-demo-status]');
   const games = host.querySelector('[data-demo-games]');
   const gamesButton = host.querySelector('[data-demo="games"]');
+  const desk = host.querySelector('[data-demo-desk]');
+  const signIn = host.querySelector('[data-demo="sign-in"]');
+  const signup = host.querySelector('[data-demo="register"]');
   const currentTime = () => state ? state.now + performance.now() - observed : Date.now();
   const checkDue = () => state?.verifyAt && state.verifyAt < state.endAt && currentTime() >= state.verifyAt;
   const expired = () => state && currentTime() >= state.expiresAt;
@@ -59,6 +61,13 @@ export function mountDemo(host, { t, locale, getAccess, saveAccess, invoke, show
     if (signal.aborted) return;
     const active = document.activeElement;
     const focused = panel.contains(active) && active.dataset.demo;
+    const working = Boolean(state?.endAt);
+    if (desk.dataset.working !== String(working)) {
+      desk.dataset.working = String(working);
+      desk.innerHTML = renderDesk(working);
+    }
+    signIn.hidden = Boolean(state);
+    signup.hidden = !state;
     panel.innerHTML = `<p class="demo-error" role="status">${error ? t(error) : ''}</p>` + (state ? `<dl class="demo-stats">
       <div><dt>${t('demoId')}</dt><dd><code>${state.id}</code></dd></div>
       <div><dt>${t('demoTime')}</dt><dd data-demo-left></dd></div>
@@ -113,13 +122,13 @@ export function mountDemo(host, { t, locale, getAccess, saveAccess, invoke, show
     const action = event.target.closest('[data-demo]')?.dataset.demo;
     if (!action || busy || signal.aborted) return;
     if (action === 'tour') { showTour(); return; }
-    if (action === 'register' || action === 'games') {
+    if (action === 'register' || action === 'sign-in' || action === 'games') {
       if (state?.endAt && checkDue()) {
         panel.querySelector('[data-demo="verify"]')?.focus();
         return;
       }
       if (state?.endAt && !await sync('stop')) return;
-      if (action === 'register') { register(); return; }
+      if (action !== 'games') { register(action === 'register'); return; }
       if (!state || expired()) return;
       if (showingGames) closeGames();
       else {

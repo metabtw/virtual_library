@@ -10,6 +10,7 @@ import { demoError } from '../../public/demo';
 import { focusRemaining, markServerTime, serverTimeAt, verificationRemaining } from '../../public/focus-clock';
 import { defaultRoomTheme } from '../../public/room-art';
 import { displayDeskStatuses, recordDeskStatus, type DeskUpdates } from '../../public/desk-status';
+import { deskMessageCodes, deskMessageText, deskNotices } from '../../public/desk-messages';
 import { breakPresets, roomProgressMinutes, roomThemeUnlockMinutes } from '../../public/study-rewards';
 import { claimDemo, library, notifyRoomPresence, readDemoAccess, roomConnection, supabase, writeDemoAccess } from './api';
 import type { Avatar, BoxTier, Command, Drop, Focus, ItemId, Profile, Snapshot } from './model';
@@ -378,18 +379,18 @@ export function Library({ id, invitation }: { id: string; invitation?: string })
       }
       return;
     }
-    const incoming = (snapshot?.reactions ?? []).filter(event => !seenReactions.current.has(event.id));
+    const incoming = deskNotices(snapshot?.reactions, snapshot?.quickMessages, locale, key => t[key])
+      .filter(event => !seenReactions.current.has(event.id));
     if (!incoming.length) return;
     for (const event of incoming) seenReactions.current.add(event.id);
     if (seenReactions.current.size > 128) {
       for (const key of [...seenReactions.current].slice(0, 64)) seenReactions.current.delete(key);
     }
     incomingReaction.current = true;
-    setReactionMessage(incoming.map(event =>
-      `${event.kind === 'coffee' ? '☕' : '👏'} ${event.name} ${event.kind === 'coffee' ? t.coffeeReceived : t.clapReceived}`).join(' · '));
+    setReactionMessage(incoming.map(event => event.text).join(' · '));
     clearTimeout(reactionTimeout.current);
     reactionTimeout.current = setTimeout(() => setReactionMessage(''), 5000);
-  }, [snapshot?.reactions, snapshot?.profile?.doNotDisturb, t]);
+  }, [snapshot?.reactions, snapshot?.quickMessages, snapshot?.profile?.doNotDisturb, locale, t]);
   const lastFocusState = useRef<Snapshot['session'] | undefined>(undefined);
   useEffect(() => {
     const latest = snapshot?.session;
@@ -449,7 +450,9 @@ export function Library({ id, invitation }: { id: string; invitation?: string })
       if (action.name === 'react' || action.name === 'addDeskFriend') {
         setPeer(undefined);
         incomingReaction.current = false;
-        setReactionMessage(action.name === 'react' ? t.reactionSent : t.friendSent);
+        setReactionMessage(action.name === 'react'
+          ? action.payload?.kind === 'message' ? t.deskMessageSent : t.reactionSent
+          : t.friendSent);
         clearTimeout(reactionTimeout.current);
         reactionTimeout.current = setTimeout(() => setReactionMessage(''), 5000);
       }
@@ -762,12 +765,22 @@ export function Library({ id, invitation }: { id: string; invitation?: string })
       enabled={foreground && !prize && !verify && !profile?.tourPending && !accountPanel && !selectedPeer
         && !rankingOpen && !cardOpen && !inviteOpen} />
     <Modal visible={Boolean(selectedPeer?.desk_ref && !running && !verify)} transparent onRequestClose={() => setPeer(undefined)} accessibilityViewIsModal>
-      <View style={ui.modal}><View style={ui.card}>
+      <View style={ui.modal}><View style={[ui.card, deskSheet.card]}>
         <Text style={ui.heading}>{selectedPeer?.name}</Text>
+        <ScrollView contentContainerStyle={deskSheet.content}>
         {selectedPeer?.acceptsInteractions === false && <Text style={ui.small}>{t.interactionUnavailable}</Text>}
         {(['coffee', 'clap'] as const).map(kind => <Button key={kind} disabled={pending || selectedPeer?.acceptsInteractions === false || (kind === 'coffee' && (profile?.coins ?? 0) < 1)} onPress={() => {
           if (selectedPeer?.desk_ref) act({ name: 'react', payload: { desk: selectedPeer.desk_ref, kind } });
         }}>{kind === 'coffee' ? t.coffeeReaction : t.clapReaction}</Button>)}
+        {snapshot.quickMessages && selectedPeer?.desk_ref && selectedPeer.acceptsInteractions !== false && <>
+          <Text accessibilityRole="header" style={ui.heading}>{t.deskMessages}</Text>
+          <View style={deskSheet.options}>
+            {deskMessageCodes.map(code => <Button key={code} style={deskSheet.option} compact muted
+              disabled={pending} onPress={() => {
+                if (selectedPeer.desk_ref) act({ name: 'react', payload: { desk: selectedPeer.desk_ref, kind: 'message', message: code } });
+              }}>{deskMessageText(code, locale)}</Button>)}
+          </View>
+        </>}
         {room && !room.private && selectedPeer?.desk_ref && !selectedPeer.friendStatus &&
           <Button muted disabled={pending} onPress={() => {
             if (selectedPeer.desk_ref) act({ name: 'addDeskFriend', payload: { desk: selectedPeer.desk_ref } });
@@ -776,6 +789,7 @@ export function Library({ id, invitation }: { id: string; invitation?: string })
           accepted: 'friendsWithPeer', sent: 'friendSent', incoming: 'friendIncoming',
         } as const)[selectedPeer.friendStatus]]}</Text>}
         {actionError !== '' && <Text style={ui.warning}>{actionError}</Text>}
+        </ScrollView>
         <Button muted onPress={() => setPeer(undefined)}>{t.done}</Button>
       </View></View>
     </Modal>
@@ -793,3 +807,10 @@ export function Library({ id, invitation }: { id: string; invitation?: string })
     </Modal>
   </>;
 }
+
+const deskSheet = StyleSheet.create({
+  card: { width: '100%', maxWidth: 460, maxHeight: '90%' },
+  content: { gap: 8, paddingBottom: 2 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 6 },
+  option: { flexBasis: '48%', flexGrow: 1, minWidth: 0 },
+});

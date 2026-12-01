@@ -1,6 +1,7 @@
 import type { AvatarFeatures, HairSkin, OutfitSkin, PetItem } from '../../public/avatar-art';
 import type { CoinAward } from '../../public/coin-notices';
 import type { DeskActivity } from '../../public/desk-status';
+import type { DeskMessage, DeskMessageCode, DeskReaction } from '../../public/desk-messages';
 
 export type Gender = 'unspecified' | 'female' | 'male';
 export type Avatar = AvatarFeatures & { gender: Gender; hair: number; outfit: number; color: string };
@@ -19,7 +20,6 @@ export type ThemeChoice = 'auto' | 'classic' | 'rain' | 'garden' | 'stars';
 export type Pet = { xp: number; upset: boolean };
 export type Drop = ({ item: ItemId } | { coins: number }) & { tier?: BoxTier };
 export type ReactionKind = 'coffee' | 'clap';
-export type DeskReaction = { id: string; kind: ReactionKind; name: string };
 export type CoffeeCup = { id: string; expiresAt: number };
 export type Member = { own: boolean; desk_ref?: string; name: string; status: DeskStatus; activity?: DeskActivity; avatar: Avatar; placed: ItemId[]; pet?: Pet | null; acceptsInteractions?: boolean; friendStatus?: Friend['status'] | null; coffeeCup?: CoffeeCup | null };
 export type Profile = { name: string; coins: number; room: string | null; status: DeskStatus | null; avatar: Avatar;
@@ -54,6 +54,7 @@ export type Snapshot = {
   chests?: number;
   drop?: Drop | null;
   reactions?: DeskReaction[];
+  quickMessages?: DeskMessage[];
   coinAwards?: CoinAward[];
   plannerRemote?: boolean;
   todayPlans?: { id: string; topic: string; minutes: number; reminderAt: number | null }[];
@@ -91,7 +92,7 @@ export type Command = {
   openBox: { tier: BoxTier; price: number };
   openChest: undefined;
   abandon: undefined;
-  react: { desk: string; kind: ReactionKind };
+  react: { desk: string; kind: ReactionKind } | { desk: string; kind: 'message'; message: DeskMessageCode };
   rankingVisibility: { visible: boolean };
   addFriend: { code: string };
   addDeskFriend: { desk: string };

@@ -114,8 +114,10 @@ export function Login({ invitation }: { invitation?: string } = {}) {
     {!supabase ? <Text style={ui.warning}>{t.missingConfig}</Text> : <View style={ui.card}>
       <Text accessibilityRole="header" style={ui.heading}>{t.signInTitle}</Text>
       {demoTransfer && <Text accessibilityLiveRegion="polite" style={ui.accent}>{t.demoPending}</Text>}
-      <Button disabled={busy} onPress={() => setDemo(true)}>{demoTransfer ? t.demoContinue : t.demoTry}</Button>
-      <Button tone="tour" disabled={busy} onPress={() => setTour(true)}>{t.tourOpen}</Button>
+      <View style={authStyles.demoActions}>
+        <Button style={authStyles.action} disabled={busy} onPress={() => setDemo(true)}>{demoTransfer ? t.demoContinue : t.demoTry}</Button>
+        <Button style={authStyles.action} tone="tour" disabled={busy} onPress={() => setTour(true)}>{t.tourOpen}</Button>
+      </View>
       {googleEnabled && <Button muted disabled={busy} onPress={() => void run(() => oauth('google'))}>{t.google}</Button>}
       {appleEnabled && <Button muted disabled={busy} onPress={() => void run(() => oauth('apple'))}>{t.apple}</Button>}
       {sentTo ? <>
@@ -154,6 +156,7 @@ export function Login({ invitation }: { invitation?: string } = {}) {
 const authStyles = StyleSheet.create({
   code: { textAlign: 'center', fontSize: 22, letterSpacing: 4, fontVariant: ['tabular-nums'] },
   codeActions: { flexDirection: 'row', gap: 6 },
+  demoActions: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
   action: { flex: 1, minWidth: 0 },
 });
 

@@ -1,7 +1,7 @@
 import { Canvas, ImageFormat, Rect, Skia } from '@shopify/react-native-skia';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { avatarSize, deskEquipment, drawAvatar, petAppearance, standingAvatarSize, writingSize,
+import { avatarSize, defaultAvatar, deskEquipment, drawAvatar, petAppearance, standingAvatarSize, writingSize,
   type AvatarPose, type DeskPropName, type PetItem } from '../../public/avatar-art';
 import type { CoffeeCup, Member, Pet, ThemeChoice } from './model';
 import { itemAssets } from './asset-art';
@@ -311,6 +311,14 @@ function Desk({ member, width, peerWidth, artHeight, writingClock, itemClock, pe
       {member ? own ? `${t.you} · ${member.name}` : member.name : t.empty}
     </Text>
   </Seat>;
+}
+
+export function DemoDesk({ t, working }: { t: Translation; working: boolean }) {
+  const width = 138;
+  return <Desk width={width} peerWidth={width} artHeight={145} index={4} now={0} motion={false}
+    palette={roomThemes.classic.palette} t={t} member={{
+      name: t.demoName, avatar: defaultAvatar, own: true, placed: [], status: 'desk', activity: working ? 'working' : 'desk',
+    }} />;
 }
 
 export const RoomScene = memo(function RoomScene({ room, members, aurora, theme, t, onDeskPress, now }: {

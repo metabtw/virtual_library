@@ -1,8 +1,6 @@
 import { portrait } from './sprites.js';
 import { webText } from './web-strings.js';
 
-export const reactionArt = { coffee: '☕', clap: '👏' };
-
 export function messageFor(code, translate) {
   const message = translate(code);
   return message === code ? translate('server') : message;

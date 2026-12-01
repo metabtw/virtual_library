@@ -99,8 +99,12 @@
     <p data-desk-feedback role="status"></p>
     <div class="dialog-actions"><button class="primary" data-action="react" data-value="coffee" data-text="coffeeReaction">☕ Kahve gönder</button>
       <button class="secondary" data-action="react" data-value="clap" data-text="clapReaction">👏 Alkışla</button>
-      <button class="secondary" data-action="addDeskFriend" data-text="addFriend" hidden>Arkadaş ekle</button>
-      <form method="dialog"><button class="secondary" data-text="close">Kapat</button></form></div>
+      <button class="secondary" data-action="addDeskFriend" data-text="addFriend" hidden>Arkadaş ekle</button></div>
+    <section data-desk-messages aria-labelledby="desk-messages-title">
+      <h3 id="desk-messages-title" data-text="deskMessages">Hazır mesajlar</h3>
+      <div class="desk-message-options"></div>
+    </section>
+    <form method="dialog" class="desk-dialog-footer"><button class="secondary" data-text="close">Kapat</button></form>
   </dialog>
   <dialog id="study-invite-dialog" aria-labelledby="study-invite-title">
     <h2 id="study-invite-title" data-text="friendInvite">Arkadaşını çalışmaya davet et</h2>
