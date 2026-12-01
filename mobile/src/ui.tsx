@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 const buttonTones = {
+  support: { surface: { backgroundColor: '#235246', borderColor: '#559687', borderWidth: 1 }, label: { color: '#dbfceb' } },
+  tour: { surface: { backgroundColor: '#703d31', borderColor: '#c58163', borderWidth: 1 }, label: { color: '#ffe6d4' } },
   data: { surface: { backgroundColor: '#24456a', borderColor: '#5687b7', borderWidth: 1 }, label: { color: '#d6eaff' } },
   signOut: { surface: { backgroundColor: '#5a451d', borderColor: '#a1803e', borderWidth: 1 }, label: { color: '#ffe698' } },
   terms: { surface: { backgroundColor: '#3b2b50', borderColor: '#77568f', borderWidth: 1 }, label: { color: '#f2dcff' } },

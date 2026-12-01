@@ -708,8 +708,8 @@ export function Library({ id, invitation }: { id: string; invitation?: string })
           <Button tone="signOut" disabled={pending} onPress={() => setAccountPanel('signOut')}>{t.signOut}</Button>
           <TermsButton locale={locale} t={t} />
           <SupportButton locale={locale} t={t} />
-          <Button muted onPress={() => setPreviewTour(true)}>{t.tourOpen}</Button>
-          <Button tone="danger" disabled={pending} onPress={() => setAccountPanel('delete')}>{t.deleteAccount}</Button>
+          <Button tone="tour" onPress={() => setPreviewTour(true)}>{t.tourOpen}</Button>
+          {profile && <Button tone="danger" disabled={pending} onPress={() => setAccountPanel('delete')}>{t.deleteAccount}</Button>}
         </View>
       </>}
     </ScrollView>

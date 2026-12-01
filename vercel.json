@@ -29,6 +29,8 @@
     {"source": "/odak-zamanlayici", "destination": "/odak-zamanlayici.html"},
     {"source": "/oyunlar", "has": [{"type": "query", "key": "lang", "value": "en"}], "destination": "/oyunlar-en.html"},
     {"source": "/oyunlar", "destination": "/oyunlar.html"},
+    { "source": "/my-data", "has": [{ "type": "query", "key": "lang", "value": "en" }], "destination": "/my-data-en.html" },
+    { "source": "/my-data", "destination": "/my-data.html" },
     { "source": "/support", "has": [{ "type": "query", "key": "lang", "value": "en" }], "destination": "/support-en.html" },
     { "source": "/support", "destination": "/support.html" },
     { "source": "/meet/:id", "destination": "/index.html" },

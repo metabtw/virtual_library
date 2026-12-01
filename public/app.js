@@ -27,6 +27,14 @@ const client = config && createClient(config.url, config.key, {
 });
 let authReady = !client;
 let tourIndex = 0;
+// A sign-in callback belongs to account setup or the library, even if its
+// provider returned an old account-deletion redirect.
+const initialUrl = new URL(location.href);
+if (initialUrl.pathname === '/account-deletion' && initialUrl.searchParams.has('code')) {
+  initialUrl.pathname = '/';
+  initialUrl.searchParams.delete('intent');
+  history.replaceState(null, '', initialUrl);
+}
 const deletionPage = location.pathname === '/account-deletion';
 const linkMeet = location.pathname.startsWith('/meet/') ? readMeetId(location.pathname) : null;
 if (linkMeet) history.replaceState(null, '', '/' + location.search + '#meet/' + linkMeet);
@@ -179,7 +187,8 @@ const placed = () => data.inventory.filter(entry => entry.placed).map(entry => e
 const now = () => clock ? serverTimeAt(clock) : 0;
 const localName = item => locale === 'en' ? item.name_en || item.name : item.name;
 const privacyHref = () => '/privacy?lang=' + locale;
-const supportButton = () => `<a class="secondary account-button" href="/support?lang=${locale}">${t('support')}</a>`;
+const supportButton = () => `<a class="secondary account-button account-support" href="/support?lang=${locale}">${t('support')}</a>`;
+const myDataHref = () => '/my-data?lang=' + locale;
 const termsHref = () => '/terms?lang=' + locale;
 const deletionHref = () => '/account-deletion?lang=' + locale;
 const accountDialogs = createAccountDialogs({
@@ -589,9 +598,9 @@ function signInView() {
     ${deletionPage ? '' : `<p>${t('siteIntro')}</p>
       ${demoLogin && demoAccess ? `<p class="demo-transfer-note" role="status">${t('demoPending')}</p>` : ''}
       <div class="demo-entry"><a class="primary" href="#demo">${t(demoAccess ? 'demoContinue' : 'demoTry')}</a>
-      <button class="secondary" data-action="open-tour">${t('tourOpen')}</button></div>`}
+      <button class="secondary account-button account-tour" data-action="open-tour">${t('tourOpen')}</button></div>`}
     ${meetingId() ? '<div data-study-together></div>' : ''}
-    ${config.google || config.apple ? `<div class="auth-providers">
+    ${!deletionPage && (config.google || config.apple) ? `<div class="auth-providers">
       ${config.google ? `<button class="secondary" data-action="oauth" data-value="google">${t('google')}</button>` : ''}
       ${config.apple ? `<button class="secondary" data-action="oauth" data-value="apple">${t('apple')}</button>` : ''}
     </div>` : ''}
@@ -855,7 +864,7 @@ function itemCards(items, inventoryOnly) {
     const rare = !canBuyFromShop(item);
     const label = item.kind === 'hair' || item.kind === 'wearable' ? 'catalogWear' : 'use';
     return `<article class="card ${rare ? 'rare-card' : ''}"><span class="item-icon item-preview">${itemImage(item)}</span>
-      <h2>${escape(localName(item))}</h2>${rare ? `<p>${t('chestReward')}</p>` : ''}
+      <div class="item-title"><h2>${escape(localName(item))}</h2>${item.kind === 'ambience' ? `<span class="sound-badge">${t('soundBadge')}</span>` : ''}</div>${rare ? `<p>${t('chestReward')}</p>` : ''}
       ${inventoryOnly ? item.kind === 'ambience' ? `<p>${t('catalogSound')}</p>` :
         `<button class="secondary" data-action="place" data-value="${escape(item.id)}">${t(owned.placed ? 'useRemove' : label)}</button>`
         : rare ? '' : `<button class="primary" data-action="buy" data-value="${escape(item.id)}"
@@ -957,12 +966,12 @@ function profileView() {
   <section class="card account-section" aria-labelledby="account-title">
     <h2 id="account-title">${t('myAccount')}</h2>
     <div class="account-actions">
-      <a class="secondary account-button account-data" href="${privacyHref()}">${t('myData')}</a>
+      <a class="secondary account-button account-data" href="${myDataHref()}">${t('myData')}</a>
       <button class="secondary account-button account-sign-out" data-action="sign-out">${t('signOut')}</button>
       ${termsButton()}${supportButton()}
-      <button class="secondary account-button" data-action="open-tour">${t('tourOpen')}</button>
+      <button class="secondary account-button account-tour" data-action="open-tour">${t('tourOpen')}</button>
       ${metrics.control(t('webMeasurement'))}
-      <a class="secondary account-button account-danger" href="${deletionHref()}">${t('deleteAccount')}</a>
+      ${profile ? `<a class="secondary account-button account-danger" href="${deletionHref()}">${t('deleteAccount')}</a>` : ''}
     </div>
   </section>`;
 }
@@ -1434,7 +1443,7 @@ async function watchRewardAd() {
 }
 
 function redirectTo() {
-  return location.origin + (deletionPage ? '/account-deletion' : '/');
+  return location.origin + '/';
 }
 
 verification.addEventListener('cancel', event => event.preventDefault());
@@ -1552,7 +1561,7 @@ document.addEventListener('submit', async event => {
     try {
       if (form.id === 'email-form') {
         const email = emailSentTo || fields.get('email').trim();
-        const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
+        const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo(), shouldCreateUser: !deletionPage } });
         if (error) throw error;
         emailSentTo = email;
         emailRetryAt = Date.now() + 60000;
@@ -1611,7 +1620,7 @@ document.addEventListener('click', async event => {
     document.querySelector('#sign-in-email')?.focus();
     return;
   }
-  if (action === 'oauth' && client) {
+  if (action === 'oauth' && client && !deletionPage) {
     busy = button.disabled = true;
     try {
       if (value === 'google' && config.firebaseGoogle) {

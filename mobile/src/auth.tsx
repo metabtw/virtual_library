@@ -21,7 +21,7 @@ export function TermsButton({ locale, t }: { locale: Locale; t: Translation }) {
 }
 
 export function SupportButton({ locale, t }: { locale: Locale; t: Translation }) {
-  return <Button muted onPress={() => void Linking.openURL(`https://virtualstudycrew.com/support?lang=${locale}`).catch(() => {})}>{t.support}</Button>;
+  return <Button tone="support" onPress={() => void Linking.openURL(`https://virtualstudycrew.com/support?lang=${locale}`).catch(() => {})}>{t.support}</Button>;
 }
 
 export function PolicyLinks({ locale, t }: { locale: Locale; t: Translation }) {
@@ -115,7 +115,7 @@ export function Login({ invitation }: { invitation?: string } = {}) {
       <Text accessibilityRole="header" style={ui.heading}>{t.signInTitle}</Text>
       {demoTransfer && <Text accessibilityLiveRegion="polite" style={ui.accent}>{t.demoPending}</Text>}
       <Button disabled={busy} onPress={() => setDemo(true)}>{demoTransfer ? t.demoContinue : t.demoTry}</Button>
-      <Button muted disabled={busy} onPress={() => setTour(true)}>{t.tourOpen}</Button>
+      <Button tone="tour" disabled={busy} onPress={() => setTour(true)}>{t.tourOpen}</Button>
       {googleEnabled && <Button muted disabled={busy} onPress={() => void run(() => oauth('google'))}>{t.google}</Button>}
       {appleEnabled && <Button muted disabled={busy} onPress={() => void run(() => oauth('apple'))}>{t.apple}</Button>}
       {sentTo ? <>

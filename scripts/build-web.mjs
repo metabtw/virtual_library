@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { privacyPage } from '../privacy-page.js';
 import { termsPage } from '../terms-page.js';
 import { supportPage } from '../support-page.js';
+import { myDataPage } from '../my-data-page.js';
 import { associationFiles } from '../app-links.js';
 import { addSiteVerification, featurePage } from '../feature-pages.js';
 import { sitePages } from '../public/site-pages.js';
@@ -37,6 +38,8 @@ export async function buildWeb(output, env = process.env) {
     ['privacy-en.html', privacyPage('en', env)],
     ['terms.html', termsPage('tr')],
     ['terms-en.html', termsPage('en')],
+    ['my-data.html', myDataPage('tr')],
+    ['my-data-en.html', myDataPage('en')],
     ['support.html', supportPage('tr', env)],
     ['support-en.html', supportPage('en', env)],
   ]);

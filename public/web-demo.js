@@ -12,7 +12,7 @@ export function mountDemo(host, { t, locale, getAccess, saveAccess, invoke, show
       <div class="demo-scene"><img src="${portrait(defaultAvatar)}" width="68" alt=""><strong>${t('demoName')}</strong></div>
       <div class="demo-controls"><p>${t('demoIntro')}</p><div data-demo-status></div></div>
     </div>
-    <div class="demo-actions"><button class="secondary" data-demo="tour">${t('tourOpen')}</button>
+    <div class="demo-actions"><button class="secondary account-button account-tour" data-demo="tour">${t('tourOpen')}</button>
     <button class="secondary" data-demo="games" hidden>${t('games')}</button>
     <button class="primary" data-demo="register">${t('demoRegister')}</button></div>
     <div data-demo-games hidden><h1>${t('games')}</h1></div>

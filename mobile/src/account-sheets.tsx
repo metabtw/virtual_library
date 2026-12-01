@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { requestAccountDeletion, deleteAccount } from './api';
 import { PolicyLinks } from './auth';
 import { message, type Locale, type Translation } from './strings';
@@ -33,6 +33,8 @@ export function AccountSheet({ panel, change, confirm, deleted, leaveCopy, inRoo
         {panel === 'data' ? <>
           <ScrollView contentContainerStyle={styles.content}>
             <Text style={styles.copy}>{t.privacyBody}</Text>
+            <Text style={styles.copy}>{t.myDataGuide}</Text>
+            <Button tone="data" onPress={() => void Linking.openURL(`https://virtualstudycrew.com/my-data?lang=${locale}`).catch(() => {})}>{t.myDataDetails}</Button>
             <PolicyLinks locale={locale} t={t} />
           </ScrollView>
           <Button muted onPress={close}>{t.goBack}</Button>

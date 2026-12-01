@@ -588,6 +588,8 @@ h1,.profile-card h2 {overflow-wrap: anywhere}
 .account-data {--action-fill:#24456a;--action-ink:#d6eaff;--action-border:#5687b7}
 .account-sign-out {--action-fill:#5a451d;--action-ink:#ffe698;--action-border:#a1803e}
 .account-danger {--action-fill:#642934;--action-ink:#ffd9d8;--action-border:#b75e69}
+.account-support {--action-fill:#235246;--action-ink:#dbfceb;--action-border:#559687}
+.account-tour {--action-fill:#703d31;--action-ink:#ffe6d4;--action-border:#c58163}
 .account-button {
   display:flex;
   align-items:center;
@@ -1141,3 +1143,12 @@ dialog {max-height:calc(100dvh - 24px);overflow:auto}
 [data-card-options] {display:grid;gap:8px;margin-bottom:10px}
 [data-card-download] {display:flex;flex-wrap:wrap;gap:7px}
 @media(max-width:690px) {.together-grid {grid-template-columns:minmax(0,1fr)}}
+
+.item-title {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.item-title h2 {margin:0;min-width:0}
+.sound-badge {background:#235246;color:#dbfceb;border:1px solid #559687;border-radius:999px;
+  font-size:.74rem;line-height:1.3;font-weight:750;padding:3px 7px;white-space:nowrap}
+.notice-index {display:flex;gap:6px;flex-wrap:wrap;padding-bottom:3px}
+.notice-index a {border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--ink);font-size:.84rem;text-decoration:none}
+.notice-index a:hover,.notice-index a:focus-visible {border-color:var(--accent);color:var(--accent)}
+.notice-section:target {border-color:var(--accent)}

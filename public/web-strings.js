@@ -12,7 +12,7 @@ const webWords = {
   profileNav: ['Profil & Envanter', 'Profile & Inventory'],
   emailSent: ['Kod geldiyse aşağıya gir. Giriş bağlantısı geldiyse isteği yaptığın tarayıcıda aç.',
     'Enter the code or open the sign-in link in the browser where you requested it.'],
-  deletionSignIn: ['Silmek istediğin hesapla giriş yap.', 'Sign in to the account you want to delete.'],
+  deletionSignIn: ['Mevcut hesabının e-posta adresiyle giriş yap. Hesap silmeyi başlatmak için ayrıca onay ve ayrı bir kod gerekir.', 'Sign in with the email address of your existing account. Deletion requires a separate confirmation and code.'],
   deletionPage: ['Hesabı silme sayfası', 'Account deletion page'],
   deletionWarning: ['Profilin, envanterin, çalışma geçmişin ve hesabına bağlı kayıtlar kalıcı olarak silinir.',
     'Your profile, inventory, study history and related records will be permanently deleted.'],

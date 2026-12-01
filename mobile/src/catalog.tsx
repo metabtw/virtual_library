@@ -103,9 +103,10 @@ function ItemGrid({ items, inventory, owned, snapshot, t, locale, pending, actio
         equipped && styles.equipped]}>
         <ItemIllustration item={item} />
         <View style={styles.details}>
-          <Text style={styles.name}>{name}</Text>
+          <View style={styles.itemTitle}><Text style={styles.name}>{name}</Text>
+            {audio && <Text style={styles.soundBadge}>{t.soundBadge}</Text>}</View>
           {chestOnly ? <Text style={styles.rewardLabel}>{t.chestReward}</Text>
-            : <Text style={ui.small}>{t[categoryLabels[item.kind] ?? 'catalogDesk']}</Text>}
+            : !audio && <Text style={ui.small}>{t[categoryLabels[item.kind] ?? 'catalogDesk']}</Text>}
           {equipped && <Text style={styles.equippedLabel}>✓ {t.catalogEquipped}</Text>}
           {inventory && item.id === 'cat' && <Text style={ui.small}>
             {t.petName} {1 + (snapshot.pet?.xp ?? 0)} · {snapshot.pet?.upset ? t.petUpset : t.petHappy}
@@ -166,6 +167,9 @@ const styles = StyleSheet.create({
   prop: { width: 96, maxWidth: '100%', height: 96 },
   skin: { width: 62, height: 96 },
   details: { flexGrow: 1, gap: 4, paddingHorizontal: 2 },
+  itemTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 },
+  soundBadge: { color: '#dbfceb', backgroundColor: '#235246', borderColor: '#559687', borderWidth: 1,
+    borderRadius: 999, paddingHorizontal: 6, paddingVertical: 2, fontSize: 11, fontWeight: '700' },
   name: { color: '#fff0dc', fontSize: 14, fontWeight: '700' },
   soundIcon: { fontSize: 34, color: '#e7d9b1' },
   rewardTitle: { fontSize: 18, fontWeight: '700', color: '#efd6ff' },

@@ -124,7 +124,7 @@ export function Demo({ locale, t, register }: { locale: Locale; t: Translation; 
       </> : <Button disabled={!ready || pending} onPress={() => void run(access.current ? 'state' : 'create')}>
         {access.current ? t.demoRetry : t.demoCreate}
       </Button>}
-      <Button muted onPress={() => setTour(true)}>{t.tourOpen}</Button>
+      <Button tone="tour" onPress={() => setTour(true)}>{t.tourOpen}</Button>
       {!!demo && !expired && <Button muted disabled={pending || needsCheck} onPress={() => void leave('games')}>{t.games}</Button>}
       {!!demo && <Button disabled={pending || needsCheck} onPress={() => void leave('register')}>{t.demoRegister}</Button>}
     </View>

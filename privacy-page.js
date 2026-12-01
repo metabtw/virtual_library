@@ -63,6 +63,15 @@ export function informationPage(locale, path, title, description, content, featu
 </main></body></html>`;
 }
 
+export function noticeSections(locale, sections) {
+  const label = locale === 'tr' ? 'Bu sayfada' : 'On this page';
+  return `<nav class="notice-index" aria-label="${label}">
+    ${sections.map(([id, title]) => `<a href="#${id}">${escape(title)}</a>`).join('')}
+  </nav>${sections.map(([id, title, copy]) => `<section id="${id}" class="notice-section">
+    <h2>${escape(title)}</h2><p>${escape(copy)}</p>
+  </section>`).join('')}`;
+}
+
 export function privacyPage(requestedLanguage, env) {
   const locale = requestedLanguage === 'en' ? 'en' : 'tr';
   const text = labels[locale];

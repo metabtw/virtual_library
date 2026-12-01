@@ -68,6 +68,26 @@ test('readiness, privacy and terms are public routes in both languages', async t
   }
 });
 
+test('serves the expanded help, data guide and terms in Turkish and English', async t => {
+  const address = await fixture(t, { env: {} });
+  for (const [path, lang, heading, anchor] of [
+    ['/support', 'tr', 'Sayaç ve doğrulama', 'sure'],
+    ['/support', 'en', 'Sound packs and reminders', 'audio'],
+    ['/my-data', 'tr', 'Verilerim', 'calisma'],
+    ['/my-data', 'en', 'My data', 'sharing'],
+    ['/terms', 'tr', 'Topluluk kuralları', 'topluluk'],
+    ['/terms', 'en', 'Rooms and invitations', 'rooms'],
+  ]) {
+    const reply = await fetch(address + path + '?lang=' + lang);
+    assert.equal(reply.status, 200);
+    const page = await reply.text();
+    assert.ok(page.includes('<html lang="' + lang + '">'));
+    assert.ok(page.includes(heading));
+    assert.ok(page.includes('href="#' + anchor + '"'));
+    assert.ok(page.includes('id="' + anchor + '"'));
+  }
+});
+
 test('serves HTTPS appointment links and verified platform associations', async t => {
   const address = await fixture(t, {
     env: { APP_LINK_IOS_TEAM_ID: 'TEAMABC123', APP_LINK_ANDROID_SHA256: '01'.repeat(32) },

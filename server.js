@@ -9,6 +9,7 @@ import googleWeb from './google-web-config.json' with { type: 'json' };
 import { privacyPage } from './privacy-page.js';
 import { termsPage } from './terms-page.js';
 import { supportPage } from './support-page.js';
+import { myDataPage } from './my-data-page.js';
 import { associationFiles } from './app-links.js';
 import { readMeetId } from './public/study-together.js';
 import { addSiteVerification, analyticsMeasurementId, featurePage } from './feature-pages.js';
@@ -164,6 +165,7 @@ export function createWebServer({ config = getWebConfig(), bundle = new Uint8Arr
       if (pathname === '/healthz') return write('application/json; charset=utf-8', JSON.stringify({ ok: Boolean(config) }), config ? 200 : 503);
       if (Object.hasOwn(sitePages, pathname)) return write(html, featurePage(pathname, searchParams.get('lang'), config?.analyticsId));
       if (pathname === '/terms') return write(html, termsPage(searchParams.get('lang')));
+      if (pathname === '/my-data') return write(html, myDataPage(searchParams.get('lang')));
       if (pathname === '/support') return write(html, supportPage(searchParams.get('lang'), env));
       if (pathname === '/.well-known/apple-app-site-association' || pathname === '/.well-known/assetlinks.json') {
         const key = pathname.endsWith('assetlinks.json') ? 'assetlinks.json' : 'apple-app-site-association.json';
