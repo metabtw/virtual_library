@@ -53,6 +53,9 @@ let renderedDemo;
 let renderedTogether;
 let tourMode;
 let demoLogin = false;
+let registering = location.hash === '#register';
+const webPolicyVersion = '2026-12-01';
+let acceptedWebPolicy = false;
 let demoAccess;
 try { demoAccess = parseDemo(localStorage.getItem(demoStorageKey)); } catch {}
 let claimRequest;
@@ -125,7 +128,8 @@ const categories = {
   all: 'catalogAll', wearable: 'catalogClothes', hair: 'catalogHair', desk: 'catalogDesk',
   pet: 'catalogPets', ambience: 'catalogSound', rare: 'catalogChests',
 };
-const draft = { email: '', code: '', avatarName: null, roomName: '', invite: '', referral: '', friendCode: '' };
+const draft = { email: '', code: '', avatarName: null, roomName: '', invite: '', referral: '', friendCode: '',
+  acceptTerms: false, acknowledgePrivacy: false, measureWeb: false };
 const seenReactions = new Set();
 const roomConnection = createRoomConnection();
 let locale = initialLanguage();
@@ -540,6 +544,12 @@ function reflectSession(next) {
   authReady = true;
   revision++;
   userId = id;
+  acceptedWebPolicy = next?.user?.user_metadata?.vsc_web_policy_version === webPolicyVersion;
+  if (id) {
+    registering = false;
+    draft.email = '';
+    draft.acceptTerms = draft.acknowledgePrivacy = draft.measureWeb = false;
+  }
   planner?.close();
   planner = undefined;
   chosenPlan = '';
@@ -590,16 +600,40 @@ function updatePageMetadata(view) {
   metrics.page(view === 'deletion' ? undefined : view === 'home' ? '/' : '/#' + view, meta.title);
 }
 
+function registrationApprovals() {
+  const terms = `<a href="${termsHref()}#kayit-ve-olcum" target="_blank" rel="noopener">${t('registrationTermsLink')}</a>`;
+  const privacy = `<a href="${privacyHref()}" target="_blank" rel="noopener">${t('registrationPrivacyLink')}</a>`;
+  return `<fieldset class="registration-approvals">
+    <legend>${t('registrationApprovals')}</legend>
+    <p class="registration-hint">${t('registrationRequired')}</p>
+    <label><input type="checkbox" name="acceptTerms" required ${draft.acceptTerms ? 'checked' : ''}>
+      <span>${t('acceptRegistrationTerms').replace('{terms}', terms)}</span></label>
+    <label><input type="checkbox" name="acknowledgePrivacy" required ${draft.acknowledgePrivacy ? 'checked' : ''}>
+      <span>${t('acknowledgeRegistrationPrivacy').replace('{privacy}', privacy)}</span></label>
+    ${config?.analyticsId ? `<label class="registration-measurement">
+      <input type="checkbox" name="measureWeb" ${draft.measureWeb ? 'checked' : ''}>
+      <span>${t('registrationMeasurement')}<small>${t('registrationMeasurementHelp')}</small></span></label>` : ''}
+  </fieldset>`;
+}
+
+function webPolicyAcceptance() {
+  return { vsc_web_policy_version: webPolicyVersion, vsc_web_policy_accepted_at: new Date().toISOString() };
+}
+
 function signInView() {
   if (!client) return `<section class="card account-card">${deletionPage ? backToProfile() : ''}
     <h1>${t('app')}</h1><p>${t('missingConfig')}</p><div class="auth-links"><a class="secondary account-button account-data" href="${privacyHref()}">${t('readPrivacy')}</a>${termsButton()}${supportButton()}</div></section>`;
   return `<section class="card account-card auth-card">
-    <div class="auth-heading"><img class="auth-emblem" src="/app-mark.webp" width="45" height="45" alt=""><h1>${t(deletionPage ? 'deleteAccount' : 'signInTitle')}</h1></div>
+    <div class="auth-heading"><img class="auth-emblem" src="/app-mark.webp" width="45" height="45" alt=""><h1>${t(deletionPage ? 'deleteAccount' : registering ? 'registerTitle' : 'signInTitle')}</h1></div>
     ${deletionPage ? '' : `<p>${t('siteIntro')}</p>
       ${demoLogin && demoAccess ? `<p class="demo-transfer-note" role="status">${t('demoPending')}</p>` : ''}
       <div class="demo-entry"><a class="primary" href="#demo">${t(demoAccess ? 'demoContinue' : 'demoTry')}</a>
       <button class="secondary account-button account-tour" data-action="open-tour">${t('tourOpen')}</button></div>`}
     ${meetingId() ? '<div data-study-together></div>' : ''}
+    ${!deletionPage && !emailSentTo ? `<div class="auth-modes">
+      <button type="button" class="secondary" data-action="auth-mode" data-value="sign-in" aria-pressed="${!registering}">${t('signIn')}</button>
+      <button type="button" class="secondary" data-action="auth-mode" data-value="register" aria-pressed="${registering}">${t('registerAccount')}</button>
+    </div>` : ''}
     ${!deletionPage && (config.google || config.apple) ? `<div class="auth-providers">
       ${config.google ? `<button class="secondary" data-action="oauth" data-value="google">${t('google')}</button>` : ''}
       ${config.apple ? `<button class="secondary" data-action="oauth" data-value="apple">${t('apple')}</button>` : ''}
@@ -611,16 +645,16 @@ function signInView() {
       <div class="auth-code-tools">
         <form id="email-form"><button class="secondary" id="resend-email">${t('resend')}</button></form>
         <button class="secondary" data-action="change-email">${t('changeEmail')}</button>
-      </div>` : `<p>${t(deletionPage ? 'deletionSignIn' : 'emailPrompt')}</p>
+      </div>` : `${deletionPage || !registering ? `<p>${t(deletionPage ? 'deletionSignIn' : 'emailPrompt')}</p>` : ''}
       <form id="email-form" class="stacked">
         <label class="field">${t('email')} <input id="sign-in-email" type="email" name="email" required autocomplete="email" value="${escape(draft.email)}"></label>
-        <button class="primary">${t('sendEmail')}</button>
+        ${!deletionPage && registering ? registrationApprovals() : ''}
+        <button class="primary">${t(!deletionPage && registering ? 'registerEmail' : 'sendEmail')}</button>
       </form>`}
     ${emailFeedback ? `<p class="auth-feedback" role="alert">${t(emailFeedback)}</p>` : ''}
     <div class="auth-links"><a class="secondary account-button account-data" href="${privacyHref()}">${t('readPrivacy')}</a>
     ${termsButton()}${supportButton()}
     ${deletionPage ? backToProfile() : `<a class="secondary account-button account-danger" href="${deletionHref()}">${t('deletionPage')}</a>`}</div>
-    ${deletionPage ? '' : metrics.control(t('webMeasurement'))}
     ${deletionPage ? '' : featureLinks()}
   </section>`;
 }
@@ -948,7 +982,9 @@ function profileView() {
   ${!profile ? `<div class="field"><label for="registration-code">${t('referralField')}</label>
     <div class="code-field"><button type="button" class="secondary" data-referral-prefix aria-label="${t('switchCodePrefix')} · ${referralPrefix}-">${referralPrefix}-</button>
     <input id="registration-code" name="referral" value="${escape(draft.referral)}" maxlength="15" autocapitalize="characters" autocomplete="off"></div></div>` : ''}
-  ${avatarPresetPicker()}<div class="form-options">${avatarFields()}</div><button class="primary">${t('saveAvatar')}</button></form>` : `<div class="profile-details"><h2>${name}</h2>
+  ${avatarPresetPicker()}<div class="form-options">${avatarFields()}</div>
+  ${!profile && !acceptedWebPolicy ? registrationApprovals() : ''}
+  <button class="primary">${t('saveAvatar')}</button></form>` : `<div class="profile-details"><h2>${name}</h2>
     <dl class="profile-codes">
       ${readerCode ? profileCode('readerCode', readerCode) : profileCode('accountId', userId, false)}
       ${referralCode ? profileCode('referralCode', referralCode) : ''}
@@ -970,7 +1006,7 @@ function profileView() {
       <button class="secondary account-button account-sign-out" data-action="sign-out">${t('signOut')}</button>
       ${termsButton()}${supportButton()}
       <button class="secondary account-button account-tour" data-action="open-tour">${t('tourOpen')}</button>
-      ${metrics.control(t('webMeasurement'))}
+      ${profile ? metrics.control(t('webMeasurement')) : ''}
       ${profile ? `<a class="secondary account-button account-danger" href="${deletionHref()}">${t('deleteAccount')}</a>` : ''}
     </div>
   </section>`;
@@ -1213,7 +1249,7 @@ function render() {
         renderedDemo = mountDemo(host, { t, locale, getAccess: () => demoAccess, saveAccess: saveDemoAccess,
           invoke: (action, payload) => invokeLibrary(client, action, payload),
           showTour: () => showTour(0, 'preview'),
-          register: () => { demoLogin = true; location.hash = 'sign-in'; },
+          register: () => { demoLogin = registering = true; location.hash = 'register'; },
         });
       }).catch(() => { if (host.isConnected) host.textContent = t('server'); });
     }
@@ -1232,7 +1268,7 @@ function render() {
     const signIn = !userId;
     updatePageMetadata(deletionPage ? 'deletion' : 'home');
     document.querySelector('#location').textContent = t(signIn ? 'signIn' : deletionPage ? 'deletionPage' : 'library');
-    paint(JSON.stringify([signIn, deletionPage, emailSentTo, emailFeedback, Boolean(data), locale, demoLogin, meet]),
+    paint(JSON.stringify([signIn, deletionPage, registering, emailSentTo, emailFeedback, Boolean(data), locale, demoLogin, meet]),
       signIn ? signInView : deletionPage ? deletionView : loadingScreen);
     if (meet && signIn && client) loadTogether(meet, false);
     updateEmailResend();
@@ -1479,7 +1515,7 @@ document.addEventListener('input', event => {
     filterRooms();
   }
   if (field.name === 'name' && field.form?.id === 'avatar-form') draft.avatarName = field.value;
-  if (Object.hasOwn(draft, field.name)) draft[field.name] = field.value;
+  if (Object.hasOwn(draft, field.name)) draft[field.name] = field.type === 'checkbox' ? field.checked : field.value;
 });
 
 function updateReferralPrefix(prefix) {
@@ -1552,6 +1588,7 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   if (busy || !client) return;
   const fields = new FormData(form);
+  if (form.elements.namedItem('acceptTerms') && !form.reportValidity()) return;
   if (form.id === 'email-form' || form.id === 'code-form') {
     if (form.id === 'email-form' && emailSentTo && Date.now() < emailRetryAt) return;
     const button = form.querySelector('button');
@@ -1561,8 +1598,13 @@ document.addEventListener('submit', async event => {
     try {
       if (form.id === 'email-form') {
         const email = emailSentTo || fields.get('email').trim();
-        const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo(), shouldCreateUser: !deletionPage } });
+        const newAccount = !deletionPage && registering;
+        const acceptsPolicy = newAccount && !emailSentTo;
+        const options = { emailRedirectTo: redirectTo(), shouldCreateUser: newAccount,
+          ...(acceptsPolicy ? { data: webPolicyAcceptance() } : {}) };
+        const { error } = await client.auth.signInWithOtp({ email, options });
         if (error) throw error;
+        if (acceptsPolicy) metrics.setAllowed(fields.has('measureWeb'));
         emailSentTo = email;
         emailRetryAt = Date.now() + 60000;
         draft.code = '';
@@ -1572,8 +1614,10 @@ document.addEventListener('submit', async event => {
         const { error } = await client.auth.verifyOtp({ email: emailSentTo, token: fields.get('code').trim(), type: 'email' });
         if (error) throw error;
       }
-    } catch (error) { emailFeedback = emailAuthMessage(error); }
-    finally {
+    } catch (error) {
+      emailFeedback = !deletionPage && !registering && form.id === 'email-form' && error?.code === 'otp_disabled'
+        ? 'registrationAccountMissing' : emailAuthMessage(error);
+    } finally {
       busy = button.disabled = false;
       if (sent) lastView = undefined;
       render();
@@ -1582,6 +1626,22 @@ document.addEventListener('submit', async event => {
     return;
   }
   if (form.id === 'avatar-form') {
+    if (!data.profile && !acceptedWebPolicy) {
+      busy = true;
+      const button = form.querySelector('button.primary');
+      button.disabled = true;
+      try {
+        const { error } = await client.auth.updateUser({ data: webPolicyAcceptance() });
+        if (error) throw error;
+        acceptedWebPolicy = true;
+        metrics.setAllowed(fields.has('measureWeb'));
+      } catch {
+        toast(t('authError'));
+        return;
+      } finally {
+        busy = button.disabled = false;
+      }
+    }
     const wasEditing = editing;
     const { prefix, suffix } = splitProfileCode(fields.get('referral') ?? '', referralPrefix);
     if (await request('profile', { ...avatar, name: fields.get('name'), referral: suffix ? `${prefix}-${suffix}` : undefined })) {
@@ -1614,6 +1674,13 @@ document.addEventListener('click', async event => {
   if (!button || busy) return;
   const { action, value } = button.dataset;
   if (action === 'open-tour') { showTour(0, 'preview'); return; }
+  if (action === 'auth-mode') {
+    registering = value === 'register';
+    emailFeedback = '';
+    render();
+    document.querySelector('#sign-in-email')?.focus();
+    return;
+  }
   if (action === 'change-email') {
     emailSentTo = emailFeedback = draft.code = '';
     render();

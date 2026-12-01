@@ -47,7 +47,10 @@ test('builds the static Vercel site and keeps browser configuration public', asy
   assert.match(index, /name="google-site-verification" content="test_google-123"/);
   assert.match(index, /name="msvalidate.01" content="TESTBING1234"/);
   assert.doesNotMatch(index, /googletagmanager[.]com/);
-  assert.match(await read('measurement-frame.html'), /name="robots" content="noindex"/);
+  const measurementFrame = await read('measurement-frame.html');
+  assert.match(measurementFrame, /name="robots" content="noindex"/);
+  assert.match(measurementFrame, /type="module" src="\/measurement-frame\.js"/);
+  assert.match(await read('google-measurement.js'), /export function startGoogleMeasurement/);
   const sitemap = await read('sitemap.xml');
   const urls = ['odalar', 'odak-zamanlayici', 'oyunlar'];
   const titles = new Set();
@@ -58,6 +61,7 @@ test('builds the static Vercel site and keeps browser configuration public', asy
     const feature = await read(path + '.html');
     assert.ok(feature.includes('rel="canonical" href="' + canonical + '"'));
     assert.match(feature, /metrics[.]page/);
+    assert.match(feature, /publicPage: true/);
     titles.add(feature.match(/<title>([^<]+)<\/title>/)[1]);
     descriptions.add(feature.match(/name="description" content="([^"]+)"/)[1]);
     const english = await read(path + '-en.html');
@@ -75,6 +79,10 @@ test('builds the static Vercel site and keeps browser configuration public', asy
   assert.match(await read('privacy-en.html'), /Retention &lt; 30 days/);
   assert.match(await read('terms.html'), /Kullanım koşulları/u);
   assert.match(await read('terms-en.html'), /Terms of service/);
+  for (const suffix of ['', '-en']) {
+    assert.match(await read('terms' + suffix + '.html'), /id="kayit-ve-olcum"/);
+    assert.match(await read('privacy' + suffix + '.html'), /id="web-measurement"/);
+  }
   assert.match(await read('support-en.html'), /href="mailto:help@example[.]test"/);
   const appleLinks = JSON.parse(await read('apple-app-site-association.json'));
   assert.deepEqual(appleLinks.applinks.details, [{ appID: 'TEAMABC123.com.metabtw.sanalkutuphane', paths: ['/meet/*'] }]);

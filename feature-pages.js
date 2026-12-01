@@ -18,7 +18,7 @@ export function featurePage(path, requestedLanguage, analyticsId, tagManagerId) 
     </nav>
     ${analyticsId ? `<div data-site-measurement></div><script type="module">
       import { createWebAnalytics } from '/web-analytics.js';
-      const metrics = createWebAnalytics(${JSON.stringify(analyticsId)}, ${JSON.stringify(tagManagerId ?? null)});
+      const metrics = createWebAnalytics(${JSON.stringify(analyticsId)}, ${JSON.stringify(tagManagerId ?? null)}, { publicPage: true });
       document.querySelector('[data-site-measurement]').innerHTML = metrics.control(${JSON.stringify(words[locale].webMeasurement)});
       metrics.page(${JSON.stringify(siteHref(path, locale))}, document.title);
     </script>` : ''}`, true);

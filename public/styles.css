@@ -950,6 +950,17 @@ dialog {max-height:calc(100dvh - 24px);overflow:auto}
   gap:8px;
 }
 .auth-links > a {justify-content:center;text-align:center;white-space:normal}
+.auth-modes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.auth-modes button {min-height:44px;white-space:normal}
+.auth-modes button[aria-pressed="true"] {border-color:var(--accent);color:var(--accent);background:#4a3235}
+.registration-approvals {min-width:0;margin:4px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#231b23}
+.registration-approvals legend {padding:0 5px;color:var(--ink);font-weight:700}
+.registration-approvals > label {display:grid;grid-template-columns:19px minmax(0,1fr);align-items:start;gap:9px;margin:0;padding:8px 0;color:var(--ink);font-size:13px;line-height:1.5;cursor:pointer}
+.registration-approvals input[type="checkbox"] {width:18px;height:18px;margin:1px 0 0;padding:0;accent-color:var(--accent)}
+.registration-approvals label a {text-decoration:underline;color:var(--accent)}
+.registration-approvals small,.registration-hint {font-size:12px;color:var(--muted)}
+.registration-approvals small {display:block;margin-top:3px}
+.registration-approvals .registration-measurement {margin-top:3px;border-top:1px solid var(--line)}
 
 .room-tools {display:grid;gap:10px;margin-bottom:18px}
 .room-search {position:relative;display:block;width:100%;max-width:30rem;margin:0}

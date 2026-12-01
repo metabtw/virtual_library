@@ -47,6 +47,7 @@ export const webFiles = new Map([
   ['/site-pages.js', ['public/site-pages.js', script]],
   ['/measurement-frame.html', ['public/measurement-frame.html', html]],
   ['/measurement-frame.js', ['public/measurement-frame.js', script]],
+  ['/google-measurement.js', ['public/google-measurement.js', script]],
   ['/web-analytics.js', ['public/web-analytics.js', script]],
   ['/study-planner.js', ['public/study-planner.js', script]],
   ['/study-together.js', ['public/study-together.js', script]],
