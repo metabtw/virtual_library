@@ -191,8 +191,7 @@ export function createWebServer({ config = getWebConfig(), bundle = new Uint8Arr
             return write(type, media.content, media.status, media.headers);
           }
           if (pathname === '/') {
-            const index = addSiteVerification(content.toString(), env);
-            return write(type, searchParams.has('code') ? index : addGoogleTag(index, config));
+            return write(type, addGoogleTag(addSiteVerification(content.toString(), env), config));
           }
           return write(type, content);
         } catch {

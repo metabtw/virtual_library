@@ -114,10 +114,9 @@ test('builds the static Vercel site and keeps browser configuration public', asy
   }
   const privatePage = await read('app-private.html');
   assert.doesNotMatch(privatePage, /googletagmanager[.]com/);
-  for (const route of ['/', '/meet/:id', '/account-deletion']) {
+  for (const route of ['/meet/:id', '/account-deletion']) {
     assert.equal(vercel.rewrites.find(rule => rule.source === route)?.destination, '/app-private.html');
   }
-  assert.equal(vercel.rewrites.find(rule => rule.source === '/')?.has?.[0]?.key, 'code');
 
   await buildWeb(output, {
     ...env, APP_LINK_IOS_TEAM_ID: 'invalid', APP_LINK_ANDROID_SHA256: '', WEB_AUTH_GOOGLE: 'false', GOOGLE_SITE_VERIFICATION: '<script>', GA_MEASUREMENT_ID: 'not-an-id',

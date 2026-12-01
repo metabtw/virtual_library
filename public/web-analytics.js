@@ -3,8 +3,10 @@ import { measureWithGoogle, startGoogleMeasurement } from './google-measurement.
 const storageKey = 'vsc-web-measurement';
 
 export function createWebAnalytics(id, container) {
+  if (!id) return { control: () => '', page: () => {}, setAllowed: () => {} };
   const hasContainer = Boolean(document.querySelector('script[data-site-google-tag]'));
-  if (!id || (container && !hasContainer)) return { control: () => '', page: () => {}, setAllowed: () => {} };
+  const authCallback = location.pathname === '/' && new URLSearchParams(location.search).has('code');
+  const canMeasureHere = !authCallback && (!container || hasContainer);
   let allowed = false;
   try { allowed = localStorage.getItem(storageKey) === 'yes'; } catch {}
   let currentPage;
@@ -13,7 +15,7 @@ export function createWebAnalytics(id, container) {
   const disabled = 'ga-disable-' + id;
 
   function send() {
-    if (!allowed || !currentPage || previousPage?.url === currentPage.url) return;
+    if (!canMeasureHere || !allowed || !currentPage || previousPage?.url === currentPage.url) return;
     const entry = { page_title: currentPage.title, page_location: currentPage.url, page_referrer: '' };
     const resume = window[disabled];
     window[disabled] = false;
